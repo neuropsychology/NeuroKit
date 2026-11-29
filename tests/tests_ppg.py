@@ -269,6 +269,9 @@ def test_ppg_findpeaks_all_methods():
     with pytest.raises(ValueError):
         nk.ppg_findpeaks(ppg_cleaned, sampling_rate=sampling_rate, method="invalidmethod")
 
+    noise = nk.signal_noise(duration=20, sampling_rate=256, random_state=0)
+    nk.ppg_findpeaks(noise, sampling_rate=256, method="charlton")
+
 
 @pytest.mark.parametrize("sampling_rate", [256, 500, 1000])
 def test_ppg_findpeaks_charlton_refines_peaks_and_onsets(sampling_rate):
@@ -278,11 +281,7 @@ def test_ppg_findpeaks_charlton_refines_peaks_and_onsets(sampling_rate):
     window = int(np.ceil(sampling_rate * 0.15))
 
     for key, extremum in [("PPG_Peaks", np.argmax), ("PPG_Onsets", np.argmin)]:
-        indices = [
-            int(index)
-            for index in info[key]
-            if window <= index < len(ppg_cleaned) - window
-        ]
+        indices = [int(index) for index in info[key] if window <= index < len(ppg_cleaned) - window]
         assert indices
         for index in indices:
             segment = ppg_cleaned[index - window : index + window + 1]
