@@ -397,8 +397,6 @@ def _ppg_findpeaks_charlton(
         "tol_durn": 0.05,  # tolerance window (+/- tol_durn) within which to search for true peak either side of candidate peak
     }
 
-    options["tol_durn"] = 0.15  # added for neurokit implementation
-
     # Split into overlapping windows
     no_samps_in_win = options["win_len"] * sampling_rate
     if len(signal) <= no_samps_in_win:
