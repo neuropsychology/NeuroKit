@@ -20,9 +20,10 @@ to a numerical result changes people's findings.
   `[Fix] rsp_rate: handle empty troughs [beep boop]`). These are closed without review.
 - **No AI co-author trailers** (`Co-Authored-By:` etc.) and no bot as commit author.
 - **Use the templates.** PR descriptions follow `.github/PULL_REQUEST_TEMPLATE.md` and issues one
-  of `.github/ISSUE_TEMPLATE/`, keeping every section and checklist item, including "What I did
-  myself" and "AI assistance". `gh pr create --body` skips the template: fill in a copy of it and
-  pass it with `--body-file` instead.
+  of `.github/ISSUE_TEMPLATE/`: keep every heading in its order and write "Not applicable" under
+  any that does not apply rather than removing it. The checklist is always required, and since
+  you are an AI tool, so are "What I did myself" and "AI assistance". `gh pr create --body`
+  skips the template: fill in a copy of it and pass it with `--body-file` instead.
 
 ## Keep changes small
 
