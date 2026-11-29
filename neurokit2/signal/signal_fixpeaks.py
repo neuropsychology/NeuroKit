@@ -8,7 +8,6 @@ import pandas as pd
 from ..misc import NeuroKitWarning
 from ..stats import standardize
 from .signal_formatpeaks import _signal_formatpeaks_sanitize
-from .signal_period import signal_period
 
 
 def signal_fixpeaks(
@@ -607,12 +606,8 @@ def _plot_artifacts_lipponen2019(info):
 # NeuroKit
 # =============================================================================
 def _compute_neurokit_intervals(peaks, sampling_rate=1000):
-    if len(peaks) <= 3:
-        interval = np.ediff1d(peaks, to_begin=0) / sampling_rate
-        if len(interval) > 1:
-            interval[0] = np.mean(interval[1:])
-        return interval
-    return signal_period(peaks, sampling_rate=sampling_rate, desired_length=())
+    interval = np.diff(peaks) / sampling_rate
+    return np.insert(interval, 0, interval.mean())
 
 
 def _remove_small(
