@@ -13,6 +13,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
+  (#1275, #1280).
 * ``signal_smooth()`` now smooths integer signals in floating point, preserving fractional
   values that were previously truncated to integers by the convolution filters.
 * ``fit_error()`` and ``fit_r2()`` now use the total sum of squares to compute R² as
