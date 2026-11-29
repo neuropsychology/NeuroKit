@@ -600,7 +600,7 @@ def _complexity_delay_entropyratio(
     dimension_max : int
         The maximum embedding dimension (often denoted 'm' or 'd', sometimes referred to as 'order') to test.
     surrogate_n : int
-        The maximum surrogates generated using the iAAFT method.
+        Number of surrogate signals to generate (see ``surrogate_method``).
 
     """
 
