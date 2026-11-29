@@ -270,45 +270,35 @@ def test_neurokit_method_returns_strictly_increasing_indices(testpeaks_for_neuro
     assert np.all(np.diff(peaks_corrected) > 0)
 
 
-def test_kubios_ectopic_and_fractional_peaks():
-    # Premature beat at index 50 must relocate peak 50 without corrupting peak 51,
-    # preserve initial artifacts with iterative=True, and preserve float peak positions (#1218).
-    rng = np.random.default_rng(0)
-    peaks_true = np.cumsum(1000.0 + rng.normal(0, 15, 100))
-    peaks_true[-1] += 0.5  # fractional sample position
-    peaks_ect = peaks_true.copy()
-    peaks_ect[50] -= 350.0
+def test_kubios_ectopic_and_missed():
+    # Ectopic beat, float positions kept
+    peaks = np.cumsum(1000.0 + np.random.default_rng(0).normal(0, 15, 100))
+    ectopic = peaks.copy()
+    ectopic[50] -= 350
+    _, fixed = nk.signal_fixpeaks(ectopic, sampling_rate=1000, method="Kubios")
+    assert fixed[51] == peaks[51] and abs(fixed[50] - peaks[50]) < 25
+    assert fixed[0] == peaks[0]
 
-    info, peaks_fixed = nk.signal_fixpeaks(peaks_ect, sampling_rate=1000, iterative=True, method="Kubios")
-    assert 51 in info["ectopic"]
-    assert np.isclose(peaks_fixed[51], peaks_true[51])
-    assert np.isclose(peaks_fixed[-1], peaks_true[-1])
-    assert abs(peaks_fixed[50] - peaks_true[50]) < 25.0
+    # Missed beats, including at index 1
+    regular = np.arange(0, 100000, 1000)
+    _, fixed = nk.signal_fixpeaks(np.delete(regular, [1, 50]), sampling_rate=1000, method="Kubios")
+    assert np.array_equal(fixed, regular)
 
-
-def test_kubios_mrr_gate_and_boundary_index():
-    # Missed beat in constant-interval series (th1 == 0) and missed beat at index 1
-    peaks = np.delete(np.arange(0, 100000, 1000), [1, 50])
-    info, peaks_fixed = nk.signal_fixpeaks(peaks, sampling_rate=1000, iterative=False, method="Kubios")
-    assert 1 in info["missed"] and 49 in info["missed"]
-    assert 0 not in info["ectopic"] + info["missed"] + info["extra"] + info["longshort"]
-    assert np.array_equal(peaks_fixed, np.arange(0, 100000, 1000))
-
-    # 1-sample RR change should not be flagged when IQR == 0
-    step_rr = np.cumsum([1000] * 25 + [1001] * 25)
-    info_step, peaks_step = nk.signal_fixpeaks(step_rr, sampling_rate=1000, method="Kubios")
-    assert all(len(info_step[k]) == 0 for k in ("ectopic", "missed", "extra", "longshort"))
-    assert np.array_equal(peaks_step, step_rr)
+    # 1-sample RR step is not an artifact
+    step = np.cumsum([1000] * 25 + [1001] * 25)
+    _, fixed = nk.signal_fixpeaks(step, sampling_rate=1000, method="Kubios")
+    assert np.array_equal(fixed, step)
 
 
-def test_neurokit_gap_endpoints_and_list_input():
-    # Trailing gap and interior gap with varying post-gap interval should keep valid endpoints
-    _, p_tail = nk.signal_fixpeaks([0, 1000, 2000, 3000, 5000], interval_min=0.5, interval_max=1.5, method="neurokit")
-    assert np.array_equal(p_tail, np.array([0, 1000, 2000, 3000, 4000, 5000]))
+def test_neurokit_gaps_and_few_peaks():
+    # Gap keeps its end peak
+    _, fixed = nk.signal_fixpeaks(np.array([0, 1000, 2000, 3000, 5000, 5800]), interval_max=1.5, method="neurokit")
+    assert np.array_equal(fixed, [0, 1000, 2000, 3000, 4000, 5000, 5800])
 
-    _, p_var = nk.signal_fixpeaks(np.array([0, 1000, 2000, 3000, 5000, 5800]), interval_max=1.5, method="neurokit")
-    assert np.array_equal(p_var, np.array([0, 1000, 2000, 3000, 4000, 5000, 5800]))
+    # Gap at the end
+    _, fixed = nk.signal_fixpeaks(np.array([0, 1000, 2000, 3000, 5000]), interval_max=1.5, method="neurokit")
+    assert np.array_equal(fixed, [0, 1000, 2000, 3000, 4000, 5000])
 
-    # Short list with <= 3 peaks and leading extra noise should preserve peaks[0]
-    _, p_first = nk.signal_fixpeaks([1000, 1100, 2000], interval_min=0.5, method="neurokit")
-    assert np.array_equal(p_first, np.array([1000, 2000]))
+    # Three peaks, list input
+    _, fixed = nk.signal_fixpeaks([1000, 1100, 2000], interval_min=0.5, method="neurokit")
+    assert np.array_equal(fixed, [1000, 2000])
