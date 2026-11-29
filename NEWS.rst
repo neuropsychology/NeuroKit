@@ -17,6 +17,9 @@ Changes in Results
   (#1275, #1280).
 * ``signal_smooth()`` now smooths integer signals in floating point, preserving fractional
   values that were previously truncated to integers by the convolution filters.
+* ``signal_fixpeaks(method="Kubios")`` now follows the decision algorithm of Lipponen & Tarvainen
+  (2019) more closely, and ``method="neurokit"`` no longer drops valid peaks at gaps or when there
+  are only a few peaks (#1218, #1267).
 * ``fit_error()`` and ``fit_r2()`` now use the total sum of squares to compute R² as
   ``1 - SSE / SST`` and use that value for adjusted R². A perfect fit now returns 1.
 * ``hrv_time()`` now fits TINN across all left and right triangle endpoints and
