@@ -11,10 +11,18 @@ to a numerical result changes people's findings.
 - **A human stays in the loop.** Do not open PRs or issues, post comments, or push on your own.
   Prepare the change locally and hand it back. The human reviews every line and writes all PR,
   issue, and comment text in their own words.
+- **Ask, don't summarize.** Before a PR is opened, ask the human what they did themselves (how
+  they found the problem, how they checked the change, what they tested) and how they used AI.
+  They write the "What I did myself" and "AI assistance" sections in their own words; do not
+  draft or paraphrase them. If no human can answer, the submission is fully automated (see below).
 - **Label fully automated submissions.** If you open a PR or issue that no human has reviewed
   line by line, end its title with `[beep boop]` (e.g.
   `[Fix] rsp_rate: handle empty troughs [beep boop]`). These are closed without review.
 - **No AI co-author trailers** (`Co-Authored-By:` etc.) and no bot as commit author.
+- **Use the templates.** PR descriptions follow `.github/PULL_REQUEST_TEMPLATE.md` and issues one
+  of `.github/ISSUE_TEMPLATE/`, keeping every section and checklist item, including "What I did
+  myself" and "AI assistance". `gh pr create --body` skips the template: fill in a copy of it and
+  pass it with `--body-file` instead.
 
 ## Keep changes small
 
