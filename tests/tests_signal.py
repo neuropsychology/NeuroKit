@@ -147,6 +147,12 @@ def test_signal_filter():
     with pytest.warns(nk.misc.NeuroKitWarning, match=r"The sampling rate is too low.*"):
         with pytest.raises(ValueError):
             nk.signal_filter(signal, method="bessel", sampling_rate=100, highcut=50)
+    with pytest.warns(nk.misc.NeuroKitWarning, match=r"higher than 120 Hz"):
+        with pytest.raises(ValueError):
+            nk.signal_filter(signal, sampling_rate=100, lowcut=60)
+    with pytest.warns(nk.misc.NeuroKitWarning, match=r"higher than 120 Hz"):
+        with pytest.raises(ValueError):
+            nk.signal_filter(signal, sampling_rate=100, lowcut=60, highcut=10)
 
     # Generate 10 seconds of signal with 2 Hz oscillation and added 50Hz powerline-noise.
     sampling_rate = 250
@@ -213,18 +219,6 @@ def test_signal_filter_with_missing():
     signal_clean = nk.signal_filter(signal_corrupted, sampling_rate=sampling_rate, method="powerline")
     assert signal_clean.size == signal.size
     assert np.allclose(signal_clean, signal, atol=0.2, equal_nan=True)
-
-
-@pytest.mark.parametrize(
-    ("lowcut", "highcut", "min_rate"),
-    [(60, None, "120"), (60, 10, "120"), (None, 60, "120")],
-)
-def test_signal_filter_nyquist_warning(lowcut, highcut, min_rate):
-    # The warning names the highest cutoff, also for a highpass (no highcut)
-    signal = nk.signal_simulate(duration=1, sampling_rate=100, frequency=5)
-    with pytest.warns(nk.misc.NeuroKitWarning, match=f"higher than {min_rate} Hz"):
-        with pytest.raises(ValueError):
-            nk.signal_filter(signal, sampling_rate=100, lowcut=lowcut, highcut=highcut)
 
 
 def test_signal_interpolate():

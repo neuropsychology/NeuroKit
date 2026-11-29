@@ -336,7 +336,6 @@ def _signal_filter_iirnotch(signal, sampling_rate, cutoff=0.05, Q=0.005):
 def _signal_filter_sanitize(lowcut=None, highcut=None, sampling_rate=1000, normalize=False):
     # Sanity checks
     if lowcut is not None or highcut is not None:
-        # Use the highest cutoff given: either may be None (highpass or lowpass)
         min_sampling_rate = 2 * np.nanmax(np.array([lowcut, highcut], dtype=np.float64))
         if sampling_rate <= min_sampling_rate:
             warn(
