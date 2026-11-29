@@ -93,5 +93,4 @@ Run pre-commit and the tests for the changed module before handing back. Report 
 ## Changelog
 
 Add an entry to `NEWS.rst` under the top version in the matching subsection ("Compatibility",
-"Changes in Results", "Breaking Changes", "New Features", "Fixes"). New contributors add themselves to
-`AUTHORS.rst`.
+"Changes in Results", "Breaking Changes", "New Features", "Fixes").
