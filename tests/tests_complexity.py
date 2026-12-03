@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+import sklearn.metrics
 import sklearn.neighbors
 from pyentrp import entropy as pyentrp
 
@@ -123,6 +124,27 @@ def test_expspace_range():
         assert np.allclose(nk.expspace(0, 1, 3, out=float, base=base)[[0, -1]], [0, 1])
         # Spaced evenly on a log scale, whatever the units
         assert np.allclose(nk.expspace(1e-3, 1e-1, 3, out=float, base=base), [1e-3, 1e-2, 1e-1])
+
+
+def _dense_fuzzy_phi(signal, dimension, tolerance, trim):
+    """Reference fuzzy phi from the full similarity matrix."""
+    embedded = nk.complexity_embedding(signal, delay=1, dimension=dimension)
+    if trim:
+        embedded = embedded[:-1]
+    embedded = embedded - embedded.mean(axis=1, keepdims=True)
+    dist = sklearn.metrics.DistanceMetric.get_metric("chebyshev").pairwise(embedded)
+    count = np.exp(-dist / tolerance).sum(axis=0)
+    return np.mean((count - 1) / (len(embedded) - 1))
+
+
+def test_entropy_fuzzy_matches_dense_similarity():
+    # Fuzzy memberships are accumulated block-wise from the upper triangle of
+    # the distance matrix. A signal long enough to span several blocks must
+    # still match the direct dense computation.
+    signal = np.random.default_rng(42).normal(size=3000)
+    tolerance = 0.2 * np.std(signal, ddof=1)
+    expected = -np.log(_dense_fuzzy_phi(signal, 3, tolerance, trim=False) / _dense_fuzzy_phi(signal, 2, tolerance, trim=True))
+    assert np.allclose(nk.entropy_fuzzy(signal, dimension=2, tolerance=tolerance)[0], expected, atol=1e-12)
 
 
 def test_fractal_dfa_scale_invariance():
