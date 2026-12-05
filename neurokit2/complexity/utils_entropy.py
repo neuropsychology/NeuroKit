@@ -1,7 +1,4 @@
-from functools import partial
-
 import numpy as np
-import sklearn.metrics
 import sklearn.neighbors
 from packaging import version
 from scipy.spatial.distance import cdist
@@ -28,7 +25,6 @@ _CDIST_ALIASES = {
     "infinity": "chebyshev",
     "p": "minkowski",
 }
-_CDIST_METRICS = {"euclidean", "cityblock", "chebyshev", "minkowski"}
 
 
 # =============================================================================
@@ -210,28 +206,17 @@ def _fuzzy_similarity_count(embedded, tolerance, distance="chebyshev", n=1):
     n_points = embedded.shape[0]
     count = np.zeros(n_points, dtype=np.float64)
 
-    # ~2M distances per block: about 16 MB of temporaries, cache-friendly.
-    block_size = max(32, min(n_points, 2_000_000 // max(n_points, 1)))
-
+    block_size = max(32, 2_000_000 // max(n_points, 1))
     metric = _CDIST_ALIASES.get(distance, distance)
-    if metric in _CDIST_METRICS:
-        pairwise = partial(cdist, metric=metric)
-    else:
-        # Fallback for metrics that cdist does not implement.
-        pairwise = sklearn.metrics.DistanceMetric.get_metric(distance).pairwise
 
     for start in range(0, n_points, block_size):
         end = min(start + block_size, n_points)
-        dist = pairwise(embedded[start:end], embedded[start:])
+        dist = cdist(embedded[start:end], embedded[start:], metric=metric)
         if n > 1:
             np.power(dist, n, out=dist)
-        # In-place exponent saves two block-sized allocations.
         np.divide(dist, -tolerance, out=dist)
         np.exp(dist, out=dist)
-
-        # Add the block's row sums, and its column sums to the later points.
         count[start:end] += dist.sum(axis=1)
-        if end < n_points:
-            count[end:] += dist[:, end - start :].sum(axis=0)
+        count[end:] += dist[:, end - start :].sum(axis=0)
 
     return count

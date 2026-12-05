@@ -734,6 +734,10 @@ Fixes
 * ``complexity_lempelziv()`` is about 10 times faster, no longer fails on a one-sample signal, and
   with ``permutation=True`` its ``info`` keeps the ``"Permutation"``, ``"Dimension"`` and
   ``"Delay"`` entries (they were overwritten by those of ``complexity_ordinalpatterns()``).
+* ``entropy_fuzzy()`` (and ``complexity_fuzzyen()``, ``complexity_fuzzyapen()`` and
+  ``entropy_multiscale(fuzzy=True)``) no longer builds the full similarity matrix: each pair is
+  computed once, in blocks of rows. For 20,000 RR intervals, it needs about 30 MB instead of
+  9.6 GB and takes under a second instead of over 30 s. Results are unchanged (#1283).
 * ``fractal_katz()``'s docstring now describes the version computed (absolute differences between
   successive values, ignoring time) and no longer claims a 1-1.5 range: KFD is not bounded by 2 and
   grows with the length of the signal for noise.
