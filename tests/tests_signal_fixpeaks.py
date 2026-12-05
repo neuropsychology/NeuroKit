@@ -153,12 +153,12 @@ def idfn(val):
 @pytest.mark.parametrize(
     "peaks_misaligned, iterative, rmssd_diff",
     [
-        (2, True, 27),
-        (2, False, 27),
-        (4, True, 113),
-        (4, False, 113),
-        (8, True, 444),
-        (8, False, 444),
+        (2, True, 35),
+        (2, False, 35),
+        (4, True, 134),
+        (4, False, 134),
+        (8, True, 467),
+        (8, False, 467),
     ],
     indirect=["peaks_misaligned"],
     ids=idfn,
@@ -268,3 +268,37 @@ def test_neurokit_method_returns_strictly_increasing_indices(testpeaks_for_neuro
         method="neurokit",
     )
     assert np.all(np.diff(peaks_corrected) > 0)
+
+
+def test_kubios_ectopic_and_missed():
+    # Ectopic beat, float positions kept
+    peaks = np.cumsum(1000.0 + np.random.default_rng(0).normal(0, 15, 100))
+    ectopic = peaks.copy()
+    ectopic[50] -= 350
+    _, fixed = nk.signal_fixpeaks(ectopic, sampling_rate=1000, method="Kubios")
+    assert fixed[51] == peaks[51] and abs(fixed[50] - peaks[50]) < 25
+    assert fixed[0] == peaks[0]
+
+    # Missed beats, including at index 1
+    regular = np.arange(0, 100000, 1000)
+    _, fixed = nk.signal_fixpeaks(np.delete(regular, [1, 50]), sampling_rate=1000, method="Kubios")
+    assert np.array_equal(fixed, regular)
+
+    # 1-sample RR step is not an artifact
+    step = np.cumsum([1000] * 25 + [1001] * 25)
+    _, fixed = nk.signal_fixpeaks(step, sampling_rate=1000, method="Kubios")
+    assert np.array_equal(fixed, step)
+
+
+def test_neurokit_gaps_and_few_peaks():
+    # Gap keeps its end peak
+    _, fixed = nk.signal_fixpeaks(np.array([0, 1000, 2000, 3000, 5000, 5800]), interval_max=1.5, method="neurokit")
+    assert np.array_equal(fixed, [0, 1000, 2000, 3000, 4000, 5000, 5800])
+
+    # Gap at the end
+    _, fixed = nk.signal_fixpeaks(np.array([0, 1000, 2000, 3000, 5000]), interval_max=1.5, method="neurokit")
+    assert np.array_equal(fixed, [0, 1000, 2000, 3000, 4000, 5000])
+
+    # Three peaks, list input
+    _, fixed = nk.signal_fixpeaks([1000, 1100, 2000], interval_min=0.5, method="neurokit")
+    assert np.array_equal(fixed, [1000, 2000])
