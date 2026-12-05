@@ -90,6 +90,18 @@ def test_fractal_correlation_radius_list():
     assert np.isclose(nk.fractal_correlation(signal, radius=list(info["Radius"]))[0], expected)
 
 
+def test_embedding_distances_blocks():
+    import scipy.spatial
+
+    from neurokit2.complexity.utils_complexity_embedding import _embedding_distances
+
+    # More than one block: the same distances as pdist, each pair once
+    emb = nk.complexity_embedding(np.random.default_rng(0).normal(size=2102), dimension=3)
+    for metric in ["euclidean", "chebyshev"]:
+        dist = np.concatenate(list(_embedding_distances(emb, metric=metric)))
+        assert np.array_equal(np.sort(dist), np.sort(scipy.spatial.distance.pdist(emb, metric=metric)))
+
+
 def test_fractal_correlation_theiler():
     import scipy.spatial
 
@@ -105,7 +117,7 @@ def test_fractal_correlation_theiler():
 
     # Smoothed noise (oversampled, as EEG)
     rng = np.random.default_rng(42)
-    x = np.convolve(rng.normal(size=1009), np.ones(10) / 10, mode="valid")
+    x = np.convolve(rng.normal(size=3009), np.ones(10) / 10, mode="valid")
     cd, info = nk.fractal_correlation(x, delay=7, dimension=3, radius=16)
     assert np.allclose(cd, cd_reference(x, 7, 3, info["Radius"]))
     for theiler in [7, 28]:

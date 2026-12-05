@@ -1,6 +1,7 @@
 from warnings import warn
 
 import numpy as np
+import scipy.spatial
 
 from ..misc import NeuroKitWarning
 from ..signal import signal_sanitize
@@ -156,3 +157,17 @@ def complexity_embedding(signal, delay=1, dimension=3, show=False, **kwargs):
         complexity_attractor(embedded, **kwargs)
 
     return embedded
+
+
+def _embedding_distances(embedded, metric="euclidean"):
+    """Distances between all pairs of embedded points (i < j), each pair once, in blocks of rows."""
+    n = len(embedded)
+    if n * (n - 1) // 2 <= 2_000_000:
+        yield scipy.spatial.distance.pdist(embedded, metric=metric)
+        return
+    size = max(32, 2_000_000 // n)
+    for start in range(0, n, size):
+        dist = scipy.spatial.distance.cdist(embedded[start : start + size], embedded[start:], metric=metric)
+        rows = len(dist)
+        yield dist[:, :rows][np.triu_indices(rows, 1)]
+        yield dist[:, rows:].ravel()
