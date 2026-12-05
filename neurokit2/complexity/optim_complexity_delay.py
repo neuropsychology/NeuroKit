@@ -446,14 +446,11 @@ def _embedding_delay_cc(signal, tau_sequence, dimensions=(2, 3, 4, 5), r_vals=(0
     values = np.zeros(len(tau_sequence))
     for i, t in enumerate(tau_sequence):
         deltas = np.zeros(len(dimensions))
+        integrals_1 = [_embedding_delay_cc_integral(signal[s::t], 1, r_vals) for s in range(t)]
         for j, m in enumerate(dimensions):
             statistic = np.zeros(len(r_vals))
             for s in range(t):
-                subseries = signal[s::t]
-                statistic += (
-                    _embedding_delay_cc_integral(subseries, m, r_vals)
-                    - _embedding_delay_cc_integral(subseries, 1, r_vals) ** m
-                )
+                statistic += _embedding_delay_cc_integral(signal[s::t], m, r_vals) - integrals_1[s] ** m
             statistic /= t
             deltas[j] = np.max(statistic) - np.min(statistic)
         values[i] = np.mean(deltas)
