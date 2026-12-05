@@ -126,13 +126,13 @@ def test_expspace_range():
         assert np.allclose(nk.expspace(1e-3, 1e-1, 3, out=float, base=base), [1e-3, 1e-2, 1e-1])
 
 
-def _dense_fuzzy_phi(signal, dimension, tolerance, trim):
+def _dense_fuzzy_phi(signal, dimension, tolerance, trim, distance="chebyshev"):
     """Reference fuzzy phi from the full similarity matrix."""
     embedded = nk.complexity_embedding(signal, delay=1, dimension=dimension)
     if trim:
         embedded = embedded[:-1]
     embedded = embedded - embedded.mean(axis=1, keepdims=True)
-    dist = sklearn.metrics.DistanceMetric.get_metric("chebyshev").pairwise(embedded)
+    dist = sklearn.metrics.DistanceMetric.get_metric(distance).pairwise(embedded)
     count = np.exp(-dist / tolerance).sum(axis=0)
     return np.mean((count - 1) / (len(embedded) - 1))
 
@@ -145,6 +145,26 @@ def test_entropy_fuzzy_matches_dense_similarity():
     tolerance = 0.2 * np.std(signal, ddof=1)
     expected = -np.log(_dense_fuzzy_phi(signal, 3, tolerance, trim=False) / _dense_fuzzy_phi(signal, 2, tolerance, trim=True))
     assert np.allclose(nk.entropy_fuzzy(signal, dimension=2, tolerance=tolerance)[0], expected, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "distance",
+    ["euclidean", "l2", "manhattan", "l1", "cityblock", "chebyshev", "infinity", "minkowski", "p"],
+)
+def test_entropy_fuzzy_metric_names(distance):
+    # cdist uses different names for some metrics; every name accepted by the
+    # public API must still match the dense sklearn reference.
+    signal = np.random.default_rng(42).normal(size=300)
+    tolerance = 0.2 * np.std(signal, ddof=1)
+    expected = -np.log(
+        _dense_fuzzy_phi(signal, 3, tolerance, trim=False, distance=distance)
+        / _dense_fuzzy_phi(signal, 2, tolerance, trim=True, distance=distance)
+    )
+    assert np.allclose(
+        nk.entropy_fuzzy(signal, dimension=2, tolerance=tolerance, distance=distance)[0],
+        expected,
+        atol=1e-12,
+    )
 
 
 def test_fractal_dfa_scale_invariance():
