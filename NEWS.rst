@@ -643,8 +643,8 @@ New Features
   counted as true neighbours); for ``"afnn"``, they are skipped instead of turning the whole
   estimate into NaN. Both methods return NaN with a warning,
   instead of raising, when no dimension can be evaluated.
-* ``fractal_correlation()`` gains a ``theiler`` argument (Theiler window): pairs of points closer
-  than that number of samples in time are left out of the correlation sum, which removes the bias
+* ``fractal_correlation()`` gains a ``theiler`` argument (Theiler window): pairs of points at most
+  that number of samples apart in time are left out of the correlation sum, which removes the bias
   of the autocorrelation of oversampled signals (e.g., EEG) at small radii. Defaults to 0 (all
   pairs), so results are unchanged.
 * ``fractal_tmf()`` gains a ``random_state`` argument (for reproducible surrogates), and returns the

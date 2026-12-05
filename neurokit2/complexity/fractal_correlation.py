@@ -47,13 +47,14 @@ def fractal_correlation(signal, delay=1, dimension=2, radius=64, theiler=0, show
         of length ``radius`` ranging from 2.5% to 50% of the distance range. Methods implemented in
         other packages can be used via ``"nolds"``, ``"Corr_Dim"`` or ``"boon2008"``.
     theiler : int
-        Theiler window (*w*): pairs of points closer than ``theiler`` samples in time are left out
-        of the correlation sum. Defaults to 0 (all pairs are counted) for consistency with other
+        Theiler window (*w*): pairs of points at most ``theiler`` samples apart in time are left
+        out of the correlation sum, as in TISEAN. This corresponds to *W* = ``theiler`` + 1 in
+        Theiler (1986). Defaults to 0 (all pairs are counted) for consistency with other
         implementations, but a non-zero value is recommended for oversampled signals (e.g., EEG),
         where it removes a bias that can lower the estimate substantially. Sensible choices are the
         ``delay`` (an estimate of the decorrelation time, see :func:`complexity_delay`) or, more
         strictly, the embedding window ``delay * (dimension - 1)``, beyond which the points no
-        longer share samples. With ``delay=1``, a window of 1 changes the result negligibly.
+        longer share samples.
     show : bool
         Plot of correlation dimension if ``True``. Defaults to ``False``.
     **kwargs
@@ -132,7 +133,7 @@ def fractal_correlation(signal, delay=1, dimension=2, radius=64, theiler=0, show
     info = {"Dimension": dimension, "Delay": delay, "Radius": r_vals}
 
     if theiler > 0:
-        # Leave out the pairs closer than `theiler` samples in time (Theiler, 1986): they are close
+        # Leave out the pairs at most `theiler` samples apart in time (Theiler, 1986): they are close
         # because of the autocorrelation of the signal, not of the geometry of the attractor
         i, j = np.triu_indices(len(embedded), 1)
         dist = dist[(j - i) > theiler]

@@ -94,7 +94,7 @@ def test_fractal_correlation_theiler():
     import scipy.spatial
 
     def cd_reference(x, delay, dimension, radius, theiler=0):
-        # Grassberger & Procaccia (1983), leaving out the pairs closer than `theiler` samples in
+        # Grassberger & Procaccia (1983), leaving out the pairs at most `theiler` samples apart in
         # time (Theiler, 1986)
         emb = nk.complexity_embedding(x, delay=delay, dimension=dimension)
         d = scipy.spatial.distance.pdist(emb)
