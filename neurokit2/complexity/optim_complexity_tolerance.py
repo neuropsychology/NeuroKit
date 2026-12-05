@@ -5,7 +5,7 @@ import scipy.spatial
 import sklearn.neighbors
 
 from ..stats import density
-from .utils_complexity_embedding import complexity_embedding
+from .utils_complexity_embedding import _embedding_chebyshev_range, _embedding_distances, complexity_embedding
 from .utils_entropy import _entropy_apen
 
 
@@ -392,12 +392,16 @@ def _optimize_tolerance_bin(signal, delay=None, dimension=None):
     if delay is None or dimension is None:
         raise ValueError("If method='bin', both delay and dimension must be specified.")
 
-    # Compute distance matrix
+    # Histogram of the distances between all pairs of embedded points
     emb = complexity_embedding(signal, delay=delay, dimension=dimension)
-    d = scipy.spatial.distance.cdist(emb, emb, metric="chebyshev")
-
-    # Histogram of the lower triangular (without the diagonal)
-    y, x = np.histogram(d[np.tril_indices(len(d), k=-1)], bins=200, density=True)
+    if len(emb) < 2:
+        raise ValueError("NeuroKit error: complexity_tolerance(): 'bin' needs at least 2 embedded points.")
+    d_min, d_max = _embedding_chebyshev_range(emb)
+    counts = 0
+    for d in _embedding_distances(emb, metric="chebyshev"):
+        block_counts, x = np.histogram(d, bins=200, range=(d_min, d_max))
+        counts = counts + block_counts
+    y = counts / np.diff(x) / counts.sum()
 
     # Most common distance
     # Divide by two because r corresponds to the radius of the circle (NOTE: this is

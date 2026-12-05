@@ -747,6 +747,8 @@ Fixes
 * ``fractal_correlation()`` is about 3 times faster and uses much less memory. The radii are
   returned sorted. Results are unchanged, except with ``radius="Corr_Dim"`` for signals with
   exactly repeated points, whose smallest nonzero distance was rounding noise.
+* ``entropy_kolmogorov()``, ``entropy_distribution()``, ``complexity_tolerance(method="bin")`` and
+  ``complexity_delay(method="kim1999")`` use much less memory on long signals.
 * ``fractal_correlation()``'s docstring now cites Grassberger & Procaccia (1983) and Theiler
   (1986), and notes that the default radii can reach beyond the scaling region of an attractor.
 * ``fractal_dfa()`` is 5 to 15 times faster for the same scales (e.g., 0.2 s instead of 2.7 s for

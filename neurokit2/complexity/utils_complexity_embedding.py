@@ -171,3 +171,9 @@ def _embedding_distances(embedded, metric="euclidean"):
         rows = len(dist)
         yield dist[:, :rows][np.triu_indices(rows, 1)]
         yield dist[:, rows:].ravel()
+
+
+def _embedding_chebyshev_range(embedded):
+    """Smallest and largest Chebyshev distances between embedded points, without all the pairs."""
+    d_min = scipy.spatial.cKDTree(embedded).query(embedded, k=2, p=np.inf)[0][:, 1].min()
+    return d_min, np.max(np.ptp(embedded, axis=0))

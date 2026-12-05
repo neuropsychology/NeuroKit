@@ -5,9 +5,6 @@ import matplotlib.collections
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import scipy.signal
-import scipy.spatial
-import scipy.stats
 
 from ..misc import NeuroKitWarning
 from ..signal import (
@@ -18,7 +15,7 @@ from ..signal import (
 )
 from .entropy_kl import entropy_kl
 from .information_mutual import mutual_information
-from .utils_complexity_embedding import complexity_embedding
+from .utils_complexity_embedding import _embedding_distances, complexity_embedding
 
 
 def complexity_delay(signal, delay_max=50, method="fraser1986", algorithm=None, show=False, silent=False, **kwargs):
@@ -468,10 +465,11 @@ def _embedding_delay_cc_integral(x, dimension, r_vals):
     embedded = complexity_embedding(x, delay=1, dimension=dimension)
     if len(embedded) < 2:
         return np.zeros(len(r_vals))
-    dist = scipy.spatial.distance.pdist(embedded, metric="chebyshev")
     # Number of distances <= r for each r (r_vals is sorted)
-    counts = np.bincount(np.searchsorted(r_vals, dist, side="left"), minlength=len(r_vals) + 1)
-    return np.cumsum(counts)[: len(r_vals)] / len(dist)
+    counts = np.zeros(len(r_vals) + 1, dtype=np.int64)
+    for dist in _embedding_distances(embedded, metric="chebyshev"):
+        counts += np.bincount(np.searchsorted(r_vals, dist, side="left"), minlength=len(r_vals) + 1)
+    return np.cumsum(counts)[: len(r_vals)] / (len(embedded) * (len(embedded) - 1) // 2)
 
 
 # =============================================================================
