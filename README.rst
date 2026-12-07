@@ -631,3 +631,8 @@ Used at
 Disclaimer
 ----------
 *The authors do not provide any warranty. If this software causes your keyboard to blow up, your brain to liquefy, your toilet to clog or a zombie plague to break loose, the authors CANNOT IN ANY WAY be held responsible.*
+
+Related MCP server
+==================
+
+* `ClinicalTrials.gov Biotech Studies MCP <https://mcpstamp.com/free-servers/clinicaltrials-gov-biotech-studies-mcp/>`_ gives AI research agents zero-key access to registered clinical trials and neurophysiology study protocols.
