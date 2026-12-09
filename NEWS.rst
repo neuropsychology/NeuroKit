@@ -15,6 +15,8 @@ Changes in Results
 
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
   (#1275, #1280).
+* ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats
+  or drifts toward the T wave above 500 Hz: its smoothing windows grew with fs^2. Unchanged at 500 Hz.
 * ``signal_smooth()`` now smooths integer signals in floating point, preserving fractional
   values that were previously truncated to integers by the convolution filters.
 * ``signal_fixpeaks(method="Kubios")`` now follows the decision algorithm of Lipponen & Tarvainen
