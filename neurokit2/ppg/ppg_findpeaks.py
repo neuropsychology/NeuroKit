@@ -398,7 +398,7 @@ def _ppg_findpeaks_charlton(
     }
 
     # Split into overlapping windows
-    no_samps_in_win = options["win_len"] * sampling_rate
+    no_samps_in_win = int(round(options["win_len"] * sampling_rate))
     if len(signal) <= no_samps_in_win:
         win_starts = 0
         win_ends = len(signal) - 1
