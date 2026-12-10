@@ -13,6 +13,10 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``emg_activation()`` now converts a ``duration_min`` given in seconds to samples, as documented.
+  A numeric value was compared with run lengths in samples, so bursts and pauses shorter than
+  ``duration_min`` were kept. The default of 50 ms is unchanged. Code that passed a number of
+  samples must now pass seconds (``duration_min=0.05`` instead of ``50`` at 1000 Hz).
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
   (#1275, #1280).
 * ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats

@@ -149,7 +149,8 @@ def emg_activation(
             emg_amplitude = as_vector(emg_cleaned)
 
     if duration_min == "default":
-        duration_min = int(0.05 * sampling_rate)
+        duration_min = 0.05
+    duration_min = int(round(duration_min * sampling_rate, 9))  # round: 0.29 * 100 is 28.999...
 
     # Find offsets and onsets.
     method = method.lower()  # remove capitalised letters
