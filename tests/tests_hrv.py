@@ -64,6 +64,31 @@ def test_hrv_time_contiguous_timestamps_preserve_window_metrics():
     np.testing.assert_allclose(implicit[columns], explicit[columns], equal_nan=True)
 
 
+def test_hrv_time_window_metrics_skip_empty_windows_and_require_three_valid():
+    import warnings
+
+    rng = np.random.default_rng(42)
+
+    # 3.1 min recording with a 70 s dropout covering [60 s, 120 s): only 2 populated 1-min windows.
+    t_two = np.concatenate([np.arange(0.8, 55.0, 0.8), np.arange(125.0, 186.0, 0.8)])
+    rri_two = rng.normal(800.0, 25.0, len(t_two))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        res_two = nk.hrv_time({"RRI": rri_two, "RRI_Time": t_two})
+    assert np.isnan(res_two["HRV_SDANN1"].iloc[0])
+    assert np.isnan(res_two["HRV_SDNNI1"].iloc[0])
+
+    # 3 populated windows, but the third window has only a single interval:
+    # SDANN1 has 3 valid window means, whereas SDNNI1 has only 2 windows with >= 2 intervals.
+    t_one_last = np.concatenate([np.arange(0.8, 118.0, 0.8), np.array([160.0])])
+    rri_one_last = rng.normal(800.0, 25.0, len(t_one_last))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        res_one_last = nk.hrv_time({"RRI": rri_one_last, "RRI_Time": t_one_last})
+    assert np.isfinite(res_one_last["HRV_SDANN1"].iloc[0])
+    assert np.isnan(res_one_last["HRV_SDNNI1"].iloc[0])
+
+
 def test_hrv_time_tinn_preserves_repeated_distribution():
     rri = np.repeat(np.arange(600.0, 850.0, 25.0), [1, 2, 8, 20, 35, 50, 30, 15, 5, 1])
     original = nk.hrv_time({"RRI": rri}, binsize=25)["HRV_TINN"].iloc[0]

@@ -236,10 +236,14 @@ def _sdann(rri, rri_time=None, window=1):
     avg_rri = []
     for i in range(n_windows):
         start = i * window_size
-        start_idx = np.where(rri_cumsum >= start)[0][0]
-        end_idx = np.where(rri_cumsum < start + window_size)[0][-1]
-        avg_rri.append(np.nanmean(rri[start_idx : end_idx + 1]))
-    sdann = np.nanstd(avg_rri, ddof=1)
+        in_window = (rri_cumsum >= start) & (rri_cumsum < start + window_size)
+        window_rri = rri[in_window]
+        window_rri = window_rri[~np.isnan(window_rri)]
+        if len(window_rri) > 0:
+            avg_rri.append(np.mean(window_rri))
+    if len(avg_rri) < 3:
+        return np.nan
+    sdann = np.std(avg_rri, ddof=1)
     return sdann
 
 
@@ -256,10 +260,14 @@ def _sdnni(rri, rri_time=None, window=1):
     sdnn_ = []
     for i in range(n_windows):
         start = i * window_size
-        start_idx = np.where(rri_cumsum >= start)[0][0]
-        end_idx = np.where(rri_cumsum < start + window_size)[0][-1]
-        sdnn_.append(np.nanstd(rri[start_idx : end_idx + 1], ddof=1))
-    sdnni = np.nanmean(sdnn_)
+        in_window = (rri_cumsum >= start) & (rri_cumsum < start + window_size)
+        window_rri = rri[in_window]
+        window_rri = window_rri[~np.isnan(window_rri)]
+        if len(window_rri) >= 2:
+            sdnn_.append(np.std(window_rri, ddof=1))
+    if len(sdnn_) < 3:
+        return np.nan
+    sdnni = np.mean(sdnn_)
     return sdnni
 
 
