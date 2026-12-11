@@ -13,6 +13,10 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``hrv_time()`` now skips empty windows when computing ``HRV_SDANN`` and ``HRV_SDNNI`` (and
+  single-interval windows for ``HRV_SDNNI``) instead of emitting empty-slice ``RuntimeWarning``s,
+  and returns ``NaN`` when gaps leave fewer than three valid windows. Contiguous recordings and
+  recordings with at least three valid windows are unchanged.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
   (#1275, #1280).
 * ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats
