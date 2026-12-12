@@ -16,7 +16,9 @@ def eeg_diss(eeg, gfp=None, **kwargs):
     Parameters
     ----------
     eeg : np.ndarray
-        An array (channels, times) of M/EEG data or a Raw or Epochs object from MNE.
+        An array (channels, times) of M/EEG data or a Raw or Epochs object from MNE. For epoched
+        input (epochs, channels, times), DISS is computed within each epoch, and the first sample of
+        every epoch is 0.
     gfp : list
         The Global Field Power (GFP). If ``None``, will be obtained via ``eeg_gfp()``.
     **kwargs
@@ -25,7 +27,7 @@ def eeg_diss(eeg, gfp=None, **kwargs):
     Returns
     -------
     np.ndarray
-        DISS of each sample point in the data.
+        DISS of each sample point in the data. Epochs are concatenated in the output.
 
     Examples
     ---------
@@ -51,18 +53,38 @@ def eeg_diss(eeg, gfp=None, **kwargs):
       neurophysiology, 48(6), 609-621.
 
     """
-    if isinstance(eeg, (pd.DataFrame, np.ndarray)) is False:
+    if isinstance(eeg, pd.DataFrame):
+        eeg = eeg.to_numpy(dtype=float).T
+    elif not isinstance(eeg, np.ndarray):
         eeg = eeg.get_data()
+    else:
+        eeg = np.asarray(eeg, dtype=float)
+
+    n_epochs = None
+    if eeg.ndim == 3:
+        n_epochs = eeg.shape[0]
+        eeg = np.transpose(eeg, (1, 0, 2)).reshape(eeg.shape[1], -1)
 
     if gfp is None:
         gfp = eeg_gfp(eeg, **kwargs)
+    gfp = np.asarray(gfp, dtype=float)
 
-    normalized = eeg / gfp
+    # Reference-independent potentials relative to instantaneous average across electrodes (Lehmann & Skrandies, 1980)
+    centered = eeg - np.mean(eeg, axis=0, keepdims=True)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        normalized = np.where(gfp != 0, centered / gfp, 0.0)
 
-    diff = np.diff(normalized, axis=1)
-    diss = np.mean(np.power(diff, 2), axis=0)
+    if n_epochs is None:
+        # Single recording: one time axis
+        normalized = normalized[:, np.newaxis, :]
+    else:
+        # Independent epochs: no differences across epoch boundaries
+        normalized = normalized.reshape(normalized.shape[0], n_epochs, -1)
 
-    # Preserve length
-    diss = np.insert(diss, 0, 0, axis=0)
+    diff = np.diff(normalized, axis=2)
+    diss = np.sqrt(np.mean(np.square(diff), axis=0))
+
+    # Preserve length: the first sample of every epoch is 0
+    diss = np.insert(diss, 0, 0.0, axis=1).reshape(-1)
 
     return diss
