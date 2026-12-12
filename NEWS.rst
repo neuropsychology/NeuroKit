@@ -577,7 +577,8 @@ Changes in Results
 * ``eeg_gfp(standardize_eeg=True)`` now standardizes each channel across time rather than across
   electrodes at each sample (which collapsed GFP to a constant), and ``eeg_diss()`` now takes the
   square root of the mean squared difference of average-referenced GFP-normalized topographies per
-  Lehmann & Skrandies (1980) instead of returning squared dissimilarity.
+  Lehmann & Skrandies (1980) instead of returning squared dissimilarity. For epoched input,
+  ``eeg_diss()`` is computed within each epoch, and the first sample of every epoch is 0.
 * ``information_gain()`` with ``delay`` above 1 now follows each word by the word starting
   ``delay`` samples later, which adds one new symbol, so that the mean information gain (MIG) is
   the conditional entropy of that symbol given the word (the entropy of the words of

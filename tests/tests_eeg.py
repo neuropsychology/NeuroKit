@@ -220,7 +220,15 @@ def test_eeg_gfp_and_diss():
     # Reference-independence: adding common-mode offset across channels must not change DISS
     np.testing.assert_allclose(nk.eeg_diss(eeg + 50.0, method="l2"), nk.eeg_diss(eeg, method="l2"))
     np.testing.assert_allclose(nk.eeg_diss(df, method="l2"), nk.eeg_diss(eeg, method="l2"))
-    np.testing.assert_allclose(nk.eeg_diss(epochs, method="l2"), nk.eeg_diss(eeg, method="l2"))
+    # Epochs are independent: DISS is computed within each epoch and starts at 0 in every epoch
+    diss_epochs = nk.eeg_diss(epochs, method="l2")
+    expected = np.concatenate([nk.eeg_diss(eeg[:, :100], method="l2"), nk.eeg_diss(eeg[:, 100:], method="l2")])
+    np.testing.assert_allclose(diss_epochs, expected)
+    assert diss_epochs[0] == 0.0
+    assert diss_epochs[100] == 0.0
+    # Two epochs with constant topographies: no differences across the epoch boundary
+    map_epoch = np.array([[1.0, 1.0, 1.0, 1.0], [-1.0, -1.0, -1.0, -1.0]])
+    np.testing.assert_allclose(nk.eeg_diss(np.stack([map_epoch, -map_epoch]), gfp=np.ones(8)), np.zeros(8))
 
 
 def test_eeg_power_badchannels_and_mne_crop():
