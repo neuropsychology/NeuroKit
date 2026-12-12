@@ -13,6 +13,11 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``emg_activation()`` now returns the activity after a pause shorter than ``duration_min``. Such
+  activity was dropped, and a whole burst was dropped if the part before the pause was shorter than
+  ``duration_min``. Runs of activity separated by a pause shorter than ``duration_min`` now form one
+  activation. This follows the ``duration_min`` docstring: the minimum duration of a period of
+  activity or non-activity.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
   (#1275, #1280).
 * ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats

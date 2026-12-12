@@ -389,6 +389,15 @@ def _emg_activation_silva(emg_cleaned, size=20, threshold_size=22, threshold="de
 # Internals
 # =============================================================================
 def _emg_activation_activations(activity, duration_min=0.05):
+    # A pause shorter than duration_min inside a burst belongs to the burst. Without this,
+    # the activity after the pause has no baseline before it and is dropped.
+    activity = np.array(activity, dtype=int)
+    if (activity == 0).any():  # events_find() warns when it finds no events
+        pauses = events_find(activity == 0, threshold=0.5, threshold_keep="above")
+        for onset, duration in zip(pauses["onset"], pauses["duration"]):
+            if duration < duration_min and onset > 0 and onset + duration < len(activity):
+                activity[onset : onset + duration] = 1
+
     activations = events_find(activity, threshold=0.5, threshold_keep="above", duration_min=duration_min)
     activations["offset"] = activations["onset"] + activations["duration"]
 
