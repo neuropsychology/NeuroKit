@@ -314,6 +314,16 @@ def test_eda_findpeaks_pairing_ties_and_sampling_rate():
     assert len(gamboa["SCR_Onsets"]) == len(gamboa["SCR_Peaks"]) == 4
     assert np.all(gamboa["SCR_Onsets"] < gamboa["SCR_Peaks"])
 
+    # Flat-top plateaus and flat troughs must not break the pairing
+    for plateau, n_pairs in (
+        ([0.0, 1.0, 2.0, 2.0, 1.0, 0.0, 1.0, 3.0, 1.0, 0.0], 1),
+        ([0.0, -1.0, 1.0, 2.0, 2.0, 1.0, -1.0, 2.0, 0.0], 2),
+    ):
+        info = nk.eda_findpeaks(np.array(plateau), method="gamboa2008")
+        assert len(info["SCR_Onsets"]) == len(info["SCR_Peaks"]) == n_pairs
+        assert np.all(info["SCR_Onsets"] < info["SCR_Peaks"])
+        assert np.all(info["SCR_Height"] >= np.array(plateau)[info["SCR_Onsets"]])
+
     _, gamboa_peaks_info = nk.eda_peaks(phasic, sampling_rate=100, method="gamboa2008")
     assert np.all(np.isfinite(gamboa_peaks_info["SCR_RiseTime"]))
     assert np.all(gamboa_peaks_info["SCR_RiseTime"] > 0)
@@ -373,6 +383,10 @@ def test_eda_eventrelated_postevent_pairing_and_nan_padding():
     res_unpeaked = nk.eda_eventrelated({"1": ep_unpeaked})
     assert res_unpeaked["EDA_SCR"].iloc[0] == 0
 
+    # Direct call: SCR_Onsets present but without a post-stimulus onset gives no valid peak
+    res_direct = _eda_eventrelated_scr(ep_unpeaked.assign(SCR_Onsets=[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, np.nan]))
+    assert np.isnan(res_direct["SCR_Peak_Amplitude"])
+
     # Mutable default dict safety
     d1 = _eda_eventrelated_eda(ep)
     d1["Extra"] = 1
@@ -386,6 +400,8 @@ def test_eda_simulate_length_clean_missing_and_sparseda_kwargs():
     # Exact length respected when length != duration * sampling_rate
     sim = nk.eda_simulate(duration=10, length=500, sampling_rate=100, scr_number=2, random_state=42)
     assert len(sim) == 500
+    assert len(nk.eda_simulate(duration=None, length=0)) == 0
+    assert len(nk.eda_simulate(duration=0, length=0)) == 0
     assert np.all(np.isfinite(sim))
 
     # eda_clean handles missing values (including leading NaN) and low-rate biosppy

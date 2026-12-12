@@ -170,7 +170,7 @@ def _eda_eventrelated_scr(epoch, output=None):
     if "SCR_Peaks" in epoch_postevent and "SCR_Onsets" in epoch_postevent:
         onset_pos = np.where(epoch_postevent["SCR_Onsets"] == 1)[0]
         peak_pos = np.where(epoch_postevent["SCR_Peaks"] == 1)[0]
-        valid_peaks = peak_pos[peak_pos >= onset_pos[0]] if len(onset_pos) > 0 else peak_pos
+        valid_peaks = peak_pos[peak_pos >= onset_pos[0]] if len(onset_pos) > 0 else np.array([], dtype=int)
     else:
         amp_vals = epoch_postevent["SCR_Amplitude"].to_numpy(dtype=float)
         valid_peaks = np.where((amp_vals != 0) & ~np.isnan(amp_vals))[0]

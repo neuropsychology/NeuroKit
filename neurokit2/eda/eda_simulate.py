@@ -81,7 +81,7 @@ def eda_simulate(
         length = int(np.round(duration * sampling_rate))
     if duration is None or duration <= 0:
         duration = length / sampling_rate
-    effective_sr = length / duration
+    effective_sr = length / duration if duration > 0 else sampling_rate
 
     eda = np.full(length, 1.0)
     eda += drift * np.linspace(0, duration, length)

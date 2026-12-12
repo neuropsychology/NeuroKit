@@ -866,7 +866,8 @@ Fixes
   ``complexity_symbolize()`` (e.g., for ``symbolize="kmeans"``, whose values changed at every call).
   Its docstring describes DispEn, FDispEn, the fine-sorted DispEn and RDEn, documents the ``base``
   keyword argument, and cites Azami & Escudero (2018), Li et al. (2019) and Fu et al. (2019).
-* ``eda_findpeaks()`` pairs each peak with its preceding onset in ``method="gamboa2008"``, fixes
+* ``eda_findpeaks()`` pairs each peak with its preceding onset in ``method="gamboa2008"`` (also on
+  flat plateaus), fixes
   tied-amplitude ``ValueError`` and empty-crossing crashes in ``method="nabian2018"``, and scales
   Savitzky-Golay smoothing with ``sampling_rate`` in ``method="vanhalem2020"``; ``eda_eventrelated()``
   attributes post-event SCR amplitude, rise time, and recovery time to the first post-stimulus SCR

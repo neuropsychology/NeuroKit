@@ -182,11 +182,15 @@ def _eda_findpeaks_gamboa2008(eda_phasic):
 
     """
     eda_phasic = np.asarray(eda_phasic, dtype=float)
-    derivative = np.diff(np.sign(np.diff(eda_phasic)))
+    # Ignore flat steps (equal consecutive values), so that a plateau yields a single extremum at its first
+    # sample and the maxima and minima alternate
+    direction = np.sign(np.diff(eda_phasic))
+    moving = np.nonzero(direction != 0)[0]
+    turns = np.diff(direction[moving])
 
     # find extrema: pi = local maxima (peaks), ni = local minima (preceding onsets)
-    pi = np.nonzero(derivative < 0)[0] + 1
-    ni = np.nonzero(derivative > 0)[0] + 1
+    pi = moving[np.nonzero(turns < 0)[0]] + 1
+    ni = moving[np.nonzero(turns > 0)[0]] + 1
 
     # sanity check
     if len(pi) == 0 or len(ni) == 0:

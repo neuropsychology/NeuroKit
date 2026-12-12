@@ -525,7 +525,8 @@ def lasso(R, s, sampling_rate, maxIters, epsilon):
     # Loop
     done = 0
     while done == 0:
-        if len(activationHist) == 4:
+        reset = len(activationHist) == 4
+        if reset:
             lmbda = np.max(c)
             newIndices = np.argwhere(np.abs(c - lmbda) < zeroTol).flatten()
             activeSet = []
@@ -538,11 +539,13 @@ def lasso(R, s, sampling_rate, maxIters, epsilon):
                 else:
                     activeSet.append(newIndices[j])
             [activationHist.append(ele) for ele in activeSet]
-        elif len(activeSet) == 0:
+
+        # All candidates may be collinear (also after the reset above)
+        if len(activeSet) == 0:
             beta.append(x)
             duals.append(np.zeros((N, 1)))
             break
-        else:
+        if not reset:
             lmbda = c[activeSet[0]]
 
         dx = np.zeros(W)
