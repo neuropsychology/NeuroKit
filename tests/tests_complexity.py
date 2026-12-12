@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+import sklearn.metrics
 import sklearn.neighbors
 from pyentrp import entropy as pyentrp
 
@@ -89,11 +90,23 @@ def test_fractal_correlation_radius_list():
     assert np.isclose(nk.fractal_correlation(signal, radius=list(info["Radius"]))[0], expected)
 
 
+def test_embedding_distances_blocks():
+    import scipy.spatial
+
+    from neurokit2.complexity.utils_complexity_embedding import _embedding_distances
+
+    # More than one block: the same distances as pdist, each pair once
+    emb = nk.complexity_embedding(np.random.default_rng(0).normal(size=2102), dimension=3)
+    for metric in ["euclidean", "chebyshev"]:
+        dist = np.concatenate(list(_embedding_distances(emb, metric=metric)))
+        assert np.array_equal(np.sort(dist), np.sort(scipy.spatial.distance.pdist(emb, metric=metric)))
+
+
 def test_fractal_correlation_theiler():
     import scipy.spatial
 
     def cd_reference(x, delay, dimension, radius, theiler=0):
-        # Grassberger & Procaccia (1983), leaving out the pairs closer than `theiler` samples in
+        # Grassberger & Procaccia (1983), leaving out the pairs at most `theiler` samples apart in
         # time (Theiler, 1986)
         emb = nk.complexity_embedding(x, delay=delay, dimension=dimension)
         d = scipy.spatial.distance.pdist(emb)
@@ -104,7 +117,7 @@ def test_fractal_correlation_theiler():
 
     # Smoothed noise (oversampled, as EEG)
     rng = np.random.default_rng(42)
-    x = np.convolve(rng.normal(size=1009), np.ones(10) / 10, mode="valid")
+    x = np.convolve(rng.normal(size=3009), np.ones(10) / 10, mode="valid")
     cd, info = nk.fractal_correlation(x, delay=7, dimension=3, radius=16)
     assert np.allclose(cd, cd_reference(x, 7, 3, info["Radius"]))
     for theiler in [7, 28]:
@@ -123,6 +136,47 @@ def test_expspace_range():
         assert np.allclose(nk.expspace(0, 1, 3, out=float, base=base)[[0, -1]], [0, 1])
         # Spaced evenly on a log scale, whatever the units
         assert np.allclose(nk.expspace(1e-3, 1e-1, 3, out=float, base=base), [1e-3, 1e-2, 1e-1])
+
+
+def _dense_fuzzy_phi(signal, dimension, tolerance, trim, distance="chebyshev"):
+    """Reference fuzzy phi from the full similarity matrix."""
+    embedded = nk.complexity_embedding(signal, delay=1, dimension=dimension)
+    if trim:
+        embedded = embedded[:-1]
+    embedded = embedded - embedded.mean(axis=1, keepdims=True)
+    dist = sklearn.metrics.DistanceMetric.get_metric(distance).pairwise(embedded)
+    count = np.exp(-dist / tolerance).sum(axis=0)
+    return np.mean((count - 1) / (len(embedded) - 1))
+
+
+def test_entropy_fuzzy_matches_dense_similarity():
+    # Fuzzy memberships are accumulated block-wise from the upper triangle of
+    # the distance matrix. A signal long enough to span several blocks must
+    # still match the direct dense computation.
+    signal = np.random.default_rng(42).normal(size=3000)
+    tolerance = 0.2 * np.std(signal, ddof=1)
+    expected = -np.log(_dense_fuzzy_phi(signal, 3, tolerance, trim=False) / _dense_fuzzy_phi(signal, 2, tolerance, trim=True))
+    assert np.allclose(nk.entropy_fuzzy(signal, dimension=2, tolerance=tolerance)[0], expected, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "distance",
+    ["euclidean", "l2", "manhattan", "l1", "cityblock", "chebyshev", "infinity", "minkowski", "p"],
+)
+def test_entropy_fuzzy_metric_names(distance):
+    # cdist uses different names for some metrics; every name accepted by the
+    # public API must still match the dense sklearn reference.
+    signal = np.random.default_rng(42).normal(size=300)
+    tolerance = 0.2 * np.std(signal, ddof=1)
+    expected = -np.log(
+        _dense_fuzzy_phi(signal, 3, tolerance, trim=False, distance=distance)
+        / _dense_fuzzy_phi(signal, 2, tolerance, trim=True, distance=distance)
+    )
+    assert np.allclose(
+        nk.entropy_fuzzy(signal, dimension=2, tolerance=tolerance, distance=distance)[0],
+        expected,
+        atol=1e-12,
+    )
 
 
 def test_fractal_dfa_scale_invariance():

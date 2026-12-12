@@ -269,6 +269,19 @@ def test_ppg_findpeaks_all_methods():
     with pytest.raises(ValueError):
         nk.ppg_findpeaks(ppg_cleaned, sampling_rate=sampling_rate, method="invalidmethod")
 
+    noise = nk.signal_noise(duration=20, sampling_rate=256, random_state=0)
+    nk.ppg_findpeaks(noise, sampling_rate=256, method="charlton")
+
+    i = np.arange(803)
+    signal = np.cos(2 * np.pi * (i - 400) / 100) + 0.5 * np.exp(-0.5 * ((i - 417) / 3) ** 2)
+    peaks = nk.ppg_findpeaks(signal, sampling_rate=100, method="charlton")["PPG_Peaks"]
+    assert np.sum((350 <= peaks) & (peaks < 450)) == 1
+
+    ppg = nk.ppg_simulate(duration=30, sampling_rate=500, heart_rate=70, random_state=42)
+    info = nk.ppg_findpeaks(ppg, sampling_rate=500, method="charlton")
+    assert all(np.argmax(ppg[p - 25 : p + 26]) == 25 for p in info["PPG_Peaks"][1:-1])
+    assert all(np.argmin(ppg[t - 25 : t + 26]) == 25 for t in info["PPG_Onsets"][1:-1])
+
 
 def test_ppg_peaks_all_methods():
     sampling_rate = 100

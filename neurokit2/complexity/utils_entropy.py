@@ -1,7 +1,7 @@
 import numpy as np
-import sklearn.metrics
 import sklearn.neighbors
 from packaging import version
+from scipy.spatial.distance import cdist
 
 from .utils_complexity_embedding import complexity_embedding
 
@@ -16,6 +16,15 @@ else:
 # faster than building a KDTree, whose fixed overhead dominates on short series (e.g., the
 # coarse-grained series of multiscale entropy)
 _DENSE_COUNT_MAX_N = 50
+
+# scipy's cdist uses different names for a few metrics that the KDTree accepts.
+_CDIST_ALIASES = {
+    "l2": "euclidean",
+    "manhattan": "cityblock",
+    "l1": "cityblock",
+    "infinity": "chebyshev",
+    "p": "minkowski",
+}
 
 
 # =============================================================================
@@ -159,15 +168,7 @@ def _get_count(
         # TODO: it would be good to implement 'distrange' here to have fuzzy RangeEn
         # TODO: also, different membership functions?
         # https://github.com/HamedAzami/FuzzyEntropy_Matlab/blob/master/FuzEn_MFs.m
-        dist = sklearn.metrics.DistanceMetric.get_metric(distance)
-        dist = dist.pairwise(embedded)
-        # sklearn.metrics.pairwise_distances_chunked()
-        if n > 1:
-            sim = np.exp(-(dist**n) / tolerance)
-        else:
-            sim = np.exp(-dist / tolerance)
-        # Return the count
-        count = np.sum(sim, axis=0)
+        count = _fuzzy_similarity_count(embedded, tolerance, distance=distance, n=n)
 
     elif distance == "range":
         # internal function for distrange
@@ -193,3 +194,29 @@ def _get_count(
             kdtree = sklearn.neighbors.KDTree(embedded, metric=distance)
         count = kdtree.query_radius(embedded, tolerance, count_only=True).astype(np.float64)
     return embedded, count, kdtree
+
+
+def _fuzzy_similarity_count(embedded, tolerance, distance="chebyshev", n=1):
+    """Per-point fuzzy membership sums without the full O(N^2) matrix.
+
+    The membership is symmetric, so each unordered pair is evaluated once and
+    added to both points. Blocks keep peak memory at O(block * N) and compute
+    roughly half of the pairwise memberships.
+    """
+    n_points = embedded.shape[0]
+    count = np.zeros(n_points, dtype=np.float64)
+
+    block_size = max(32, 2_000_000 // max(n_points, 1))
+    metric = _CDIST_ALIASES.get(distance, distance)
+
+    for start in range(0, n_points, block_size):
+        end = min(start + block_size, n_points)
+        dist = cdist(embedded[start:end], embedded[start:], metric=metric)
+        if n > 1:
+            np.power(dist, n, out=dist)
+        np.divide(dist, -tolerance, out=dist)
+        np.exp(dist, out=dist)
+        count[start:end] += dist.sum(axis=1)
+        count[end:] += dist[:, end - start :].sum(axis=0)
+
+    return count

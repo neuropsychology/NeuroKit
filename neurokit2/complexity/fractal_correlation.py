@@ -1,10 +1,9 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import scipy.spatial
 
 from ..misc import expspace
-from .utils_complexity_embedding import complexity_embedding
+from .utils_complexity_embedding import _embedding_distances, complexity_embedding
 
 
 def fractal_correlation(signal, delay=1, dimension=2, radius=64, theiler=0, show=False, **kwargs):
@@ -47,13 +46,14 @@ def fractal_correlation(signal, delay=1, dimension=2, radius=64, theiler=0, show
         of length ``radius`` ranging from 2.5% to 50% of the distance range. Methods implemented in
         other packages can be used via ``"nolds"``, ``"Corr_Dim"`` or ``"boon2008"``.
     theiler : int
-        Theiler window (*w*): pairs of points closer than ``theiler`` samples in time are left out
-        of the correlation sum. Defaults to 0 (all pairs are counted) for consistency with other
+        Theiler window (*w*): pairs of points at most ``theiler`` samples apart in time are left
+        out of the correlation sum, as in TISEAN. This corresponds to *W* = ``theiler`` + 1 in
+        Theiler (1986). Defaults to 0 (all pairs are counted) for consistency with other
         implementations, but a non-zero value is recommended for oversampled signals (e.g., EEG),
         where it removes a bias that can lower the estimate substantially. Sensible choices are the
         ``delay`` (an estimate of the decorrelation time, see :func:`complexity_delay`) or, more
         strictly, the embedding window ``delay * (dimension - 1)``, beyond which the points no
-        longer share samples. With ``delay=1``, a window of 1 changes the result negligibly.
+        longer share samples.
     show : bool
         Plot of correlation dimension if ``True``. Defaults to ``False``.
     **kwargs
@@ -118,30 +118,37 @@ def fractal_correlation(signal, delay=1, dimension=2, radius=64, theiler=0, show
     # Get embedded
     embedded = complexity_embedding(signal, delay=delay, dimension=dimension)
 
-    # Distances between all pairs of points, each pair once (condensed form)
-    dist = scipy.spatial.distance.pdist(embedded)
+    # Smallest nonzero and largest distances, for the radii
+    dist_min, dist_max = np.inf, 0.0
+    for dist in _embedding_distances(embedded):
+        dist_min = min(dist_min, np.min(dist, where=dist > 0, initial=np.inf))
+        dist_max = max(dist_max, dist.max(initial=0.0))
 
     # A constant signal has no distances, so its dimension is 0
-    if len(dist) == 0 or np.max(dist) == 0:
+    if dist_max == 0:
         return 0.0, {"Dimension": dimension, "Delay": delay, "Radius": np.array([])}
 
     # The radii are based on all the distances, so that they do not depend on the Theiler window
-    r_vals = np.sort(_fractal_correlation_get_r(radius, signal, dist))
+    r_vals = np.sort(_fractal_correlation_get_r(radius, signal, np.array([dist_min, dist_max])))
 
     # Store parameters
     info = {"Dimension": dimension, "Delay": delay, "Radius": r_vals}
 
-    if theiler > 0:
-        # Leave out the pairs closer than `theiler` samples in time (Theiler, 1986): they are close
-        # because of the autocorrelation of the signal, not of the geometry of the attractor
-        i, j = np.triu_indices(len(embedded), 1)
-        dist = dist[(j - i) > theiler]
-        if len(dist) == 0:
-            return np.nan, info
+    # Number of distances below each radius
+    counts = np.zeros(len(r_vals) + 1, dtype=np.int64)
+    for dist in _embedding_distances(embedded):
+        counts += np.bincount(np.searchsorted(r_vals, dist, side="right"), minlength=len(r_vals) + 1)
+    n_pairs = len(embedded) * (len(embedded) - 1) // 2
 
-    # Correlation sums of all radii in one pass: the proportion of distances below each radius
-    counts = np.bincount(np.searchsorted(r_vals, dist, side="right"), minlength=len(r_vals) + 1)
-    corr = np.cumsum(counts)[: len(r_vals)] / len(dist)
+    # Leave out the pairs at most `theiler` samples apart in time, by subtracting them (Theiler, 1986)
+    for lag in range(1, min(theiler, len(embedded) - 1) + 1):
+        dist = np.sqrt(np.sum((embedded[lag:] - embedded[:-lag]) ** 2, axis=1))
+        counts -= np.bincount(np.searchsorted(r_vals, dist, side="right"), minlength=len(r_vals) + 1)
+        n_pairs -= len(dist)
+    if n_pairs == 0:
+        return np.nan, info
+
+    corr = np.cumsum(counts)[: len(r_vals)] / n_pairs
 
     # filter zeros from correlation sums
     r_vals = r_vals[np.nonzero(corr)[0]]

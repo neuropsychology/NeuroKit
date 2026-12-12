@@ -6,12 +6,27 @@ News
 Compatibility
 +++++++++++++
 
-* Python 3.15 is now supported.
+* Python 3.15 is now supported, and Python 3.10 (end of life) is no longer supported.
+* ``matplotlib>=3.10`` is now required.
 * ``setuptools`` is now only installed with the ``full`` extra, removing its ``<82`` pin.
 
 Changes in Results
 ++++++++++++++++++
 
+* ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
+  (#1275, #1280).
+* ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats
+  or drifts toward the T wave above 500 Hz: its smoothing windows grew with fs^2. Unchanged at 500 Hz.
+* ``signal_smooth()`` now smooths integer signals in floating point, preserving fractional
+  values that were previously truncated to integers by the convolution filters.
+* ``signal_fixpeaks(method="Kubios")`` now follows the decision algorithm of Lipponen & Tarvainen
+  (2019) more closely, and ``method="neurokit"`` no longer drops valid peaks at gaps or when there
+  are only a few peaks (#1218, #1267).
+* ``fit_error()`` and ``fit_r2()`` now use the total sum of squares to compute R² as
+  ``1 - SSE / SST`` and use that value for adjusted R². A perfect fit now returns 1.
+* ``hrv_time()`` now fits TINN across all left and right triangle endpoints and
+  includes the histogram tails in the fitting error. Isolated intervals no longer
+  force the fitted triangle to start at the shortest interval.
 * ``fractal_correlation()`` with the default ``radius``, and therefore ``HRV_CD``, can differ.
 * ``expspace()`` returns different values when ``start`` is above 0.
 * ``entropy_approximate()`` (and ``entropy_fuzzy(approximate=True)``, ``entropy_range(approximate=True)``,
@@ -195,16 +210,16 @@ Changes in Results
   coarse-graining used to keep every Tau-th sample from each offset, without averaging, so there
   was no low-pass filtering and the composite entropies stayed flat (or rose) with the scale
   instead of decreasing like MSEn (e.g., 2.17 instead of 1.10 at scale 10 for white noise with
-  ``dimension=2``). ``complexity_coarsegraining(method="timeshift")`` returns a list of the Tau
-  series (their lengths can differ by one) instead of a 2D array.
+  ``dimension=2``) (#1071). ``complexity_coarsegraining(method="timeshift")`` returns a list of the
+  Tau series (their lengths can differ by one) instead of a 2D array.
 * ``entropy_multiscale(method="RCMSEn")`` now sums the numbers of template matches of the Tau
   series before taking their ratio, as in Wu et al. (2014). It used to average their proportions,
-  which is the same only when the series have the same length. ``fuzzy=True`` (and
+  which is the same only when the series have the same length (#1071). ``fuzzy=True`` (and
   ``complexity_fuzzyrcmse()``) now applies at every scale; it was only applied at scale 1.
 * ``entropy_multiscale(method="CMSEn")`` is now undefined (infinite or NaN) at a scale where the
   entropy of one of its Tau series is undefined, as defined by Wu et al. (2013). The undefined
   series used to be silently left out of the average, which biased the value downwards (the
-  refined ``"RCMSEn"`` exists to handle these cases).
+  refined ``"RCMSEn"`` exists to handle these cases) (#1071).
 * ``entropy_multiscale()`` (every method, and therefore the ``MSEn``, ``CMSEn`` and ``RCMSEn``
   indices of ``hrv_nonlinear()`` and ``MSPEn`` of ``complexity()``) now uses by default the scale
   factors 1 to 20 (Costa et al., 2005), capped so that the coarse-grained series at the largest
@@ -213,7 +228,7 @@ Changes in Results
   the coarse-grained series had only about 12 samples whatever the length of the signal: for 300
   RR intervals (a 5-minute recording) it gave 24 scales, of which those above 10 were undefined in
   25% to 80% of the realizations of 1/f noise and the others scattered by about 30%; for 2,000
-  samples with the default ``dimension=3``, 153 scales. They are now 3 and 20. The sample entropy
+  samples with the default ``dimension=3``, 152 scales. They are now 3 and 20. The sample entropy
   is reasonably stable from about 100 samples (Richman & Moorman, 2000; Yentes et al., 2013). The
   previous scales can be obtained with ``scale=int(len(signal) / (dimension + 10)) - 1``. The
   default is also much faster to compute.
@@ -611,6 +626,17 @@ Changes in Results
   now listed in the documentation, with a docstring that gives the formula, its relationship with
   linear predictability (Dubnov, 2004) and references (Johnston, 1988; Tchernichovski et al.,
   2000).
+* ``signal_changepoints()`` (and therefore ``eda_changepoints()`` and
+  ``emg_activation(method="pelt")``) now returns the optimal changepoints (most were dropped or
+  wrong), ``change="mean"`` uses the correct cost, constant segments no longer crash, and constant
+  signals no longer return changepoints. The default ``penalty`` now follows the Schwarz Information
+  Criterion (``2 * log(n)`` for ``change="var"`` and ``3 * log(n)`` for ``"meanvar"``).
+* ``emg_activation(method="pelt")`` now labels bursts as active (activity and rest were inverted).
+* ``mad()`` with an ``axis`` now centers each slice on its own median (it used the median of
+  the flattened data), which also changes ``eeg_gfp(method="l2", robust=True)``.
+* ``ecg_delineate(method="dwt")`` can select a different T peak (and therefore different T onsets and offsets),
+  because the latency penalty of the T-peak candidates is now symmetric (absolute value).
+* ``ecg_findpeaks(method="elgendi2010")`` fixes an off-by-one error in the R-peak search window.
 
 New Features
 +++++++++++++
@@ -624,8 +650,8 @@ New Features
   counted as true neighbours); for ``"afnn"``, they are skipped instead of turning the whole
   estimate into NaN. Both methods return NaN with a warning,
   instead of raising, when no dimension can be evaluated.
-* ``fractal_correlation()`` gains a ``theiler`` argument (Theiler window): pairs of points closer
-  than that number of samples in time are left out of the correlation sum, which removes the bias
+* ``fractal_correlation()`` gains a ``theiler`` argument (Theiler window): pairs of points at most
+  that number of samples apart in time are left out of the correlation sum, which removes the bias
   of the autocorrelation of oversampled signals (e.g., EEG) at small radii. Defaults to 0 (all
   pairs), so results are unchanged.
 * ``fractal_tmf()`` gains a ``random_state`` argument (for reproducible surrogates), and returns the
@@ -683,14 +709,43 @@ New Features
 Fixes
 +++++++++++++
 
+* ``ecg_invert()`` is simplified and no longer allocates samples × window floats (~8 GB for 8 min at 1000 Hz).
+* ``signal_filter()`` warns about a sampling rate below the Nyquist rate instead of raising a ``TypeError``
+  when only ``lowcut`` is given, and the warning gives the correct rate for band-stop filters.
+* ``nk.data("eeg_1min_200hz")`` works again with recent versions of MNE. The dataset is now stored
+  as a FIF file instead of a pickled MNE object, which broke with MNE updates.
+* The time axis of the plotting functions no longer stretches the signal by one sample.
+* ``signal_zerocrossings()`` returns the correct ``direction`` for unsigned integer signals.
+* ``signal_rate(show=True)`` works without ``desired_length`` and with dict or DataFrame peaks.
+  Non-interpolated rates are plotted at the original peak locations.
+* ``signal_autocor()``: ``unbiased=True`` now returns 1 at lag 0 (values were divided by their
+  maximum), integer signals no longer overflow with ``demean=False``, invalid lags and
+  multidimensional inputs raise a ``ValueError``, and the plot's lag axis starts at 0.
+* ``eda_autocor()`` accepts fractional lags and float sampling rates.
+* ``signal_cyclesegment()``, ``ppg_segment()``, ``rsp_segment()`` and ``ecg_segment()`` accept the
+  documented peak dict (and the tuple or DataFrame returned by the ``*_peaks()`` functions) and
+  raise a clear error with too few peaks. Any ``signal_name`` can now be plotted by
+  ``signal_cyclesegment()``.
+* ``signal_decompose(method="emd")`` accepts lists, Series and column arrays and passes PyEMD
+  options correctly, and ``method="ssa"`` needs less memory and time on long signals.
+* ``signal_detrend()`` accepts ``(n, 1)`` column arrays (it could return an ``(n, n)`` matrix).
+* ``rsp_process()`` no longer raises ``IndexError`` when short recordings leave no complete
+  trough-to-peak pair after detection. Peak finding returns empty arrays, and phase and amplitude
+  return ``NaN`` values when peaks or troughs are missing (#1242).
+* ``hrv(show=True)`` no longer raises ``KeyError`` when ``peaks`` is the info dict returned by
+  ``ppg_peaks()``; the plot now uses the same peaks as the computed indices.
 * ``complexity_rqa()`` (and ``hrv_rqa()``) now returns the documented ``LamiDet`` (laminarity /
   determinism): it was computed but never stored, so the column was missing (it only appeared,
   as NaN, when the determinism was 0 or undefined). The lines of the recurrence matrix are now
   counted with vectorised run lengths instead of a Python loop over the diagonals and rows: e.g.,
   0.6 s instead of 21 s and a sixth of the memory for 5,000 samples.
+* ``signal_merge()`` now correctly adds list and Series inputs.
 * ``complexity_delay(method="fraser1986")`` no longer fails on a noise-free periodic signal when
   the tested delays reach its period (the default number of bins of ``mutual_information()``
   diverged for perfectly correlated variables).
+* The event-related ECG, PPG, RSP and EOG codebooks now clarify that rate maxima, minima and
+  means are changes from the sample nearest stimulus onset, while SD is an absolute population
+  standard deviation. Calculations and output names are unchanged (#1240).
 * ``complexity_tolerance()`` accepts numpy integers as ``dimension`` (e.g., the output of
   ``complexity_dimension()``), which used to raise "method not recognized" for ``"nolds"``,
   ``"chon2009"`` and ``"makowski"``; plotting the ``"recurrence"`` and ``"neighbours"`` methods no
@@ -701,14 +756,22 @@ Fixes
   regular ones, e.g. periodic), no longer fails on a one-sample signal, and
   with ``permutation=True`` its ``info`` keeps the ``"Permutation"``, ``"Dimension"`` and
   ``"Delay"`` entries (they were overwritten by those of ``complexity_ordinalpatterns()``).
+* ``entropy_fuzzy()`` (and ``complexity_fuzzyen()``, ``complexity_fuzzyapen()`` and
+  ``entropy_multiscale(fuzzy=True)``) no longer builds the full similarity matrix: each pair is
+  computed once, in blocks of rows. For 20,000 RR intervals, it needs about 30 MB instead of
+  9.6 GB and takes under a second instead of over 30 s. Results are unchanged (#1283).
 * ``fractal_katz()``'s docstring now describes the version computed (absolute differences between
   successive values, ignoring time) and no longer claims a 1-1.5 range: KFD is not bounded by 2 and
   grows with the length of the signal for noise.
-* ``fractal_correlation()`` is about 3 times faster and uses half the memory: the distances are
-  computed once per pair (``scipy.spatial.distance.pdist()``) and the correlation sums of all the
-  radii are counted in one pass. The radii are returned sorted. Results are unchanged, except with
-  ``radius="Corr_Dim"`` for signals with exactly repeated points, whose smallest nonzero distance
-  (which sets the radii) was rounding noise.
+* ``eog_findpeaks()`` and ``eog_clean()`` now identify the correct function in missing-MNE errors,
+  rather than reporting ``signal_filter()``. ``eog_process()`` documents its default blink detector's
+  optional MNE dependency and the ``method="neurokit"`` alternative (#1241).
+* ``fractal_correlation()`` is about 3 times faster and uses much less memory. The radii are
+  returned sorted. Results are unchanged, except with ``radius="Corr_Dim"`` for signals with
+  exactly repeated points, whose smallest nonzero distance was rounding noise.
+* ``entropy_kolmogorov()``, ``entropy_distribution()``, ``complexity_tolerance(method="bin")`` and
+  ``complexity_delay(method="kim1999")`` use much less memory on long signals.
+* ``complexity_delay(method="kim1999")`` is about 30% faster.
 * ``fractal_correlation()``'s docstring now cites Grassberger & Procaccia (1983) and Theiler
   (1986), and notes that the default radii can reach beyond the scaling region of an attractor.
 * ``fractal_dfa()`` is 5 to 15 times faster for the same scales (e.g., 0.2 s instead of 2.7 s for
@@ -1009,6 +1072,16 @@ Fixes
   floats such as ``np.float32`` as ``delay`` and ``dimension`` (with the same warning as Python
   floats; they raised a ``TypeError``). Its docstring gives the shape of the output, which has
   ``dimension`` columns.
+* ``signal_flatline()`` returns 1.0 for a constant signal instead of 0; its largest change is 0,
+  which made the threshold 0 so that no sample counted as flat.
+* ``ecg_delineate(method="dwt")``: the latency penalty used to choose the T peak among the candidates is now
+  symmetric (absolute value), as it already was for the P peak. Before, candidates earlier than expected
+  were favoured (#1220).
+* ``ecg_findpeaks(method="elgendi2010")`` no longer drops a QRS complex at the end of the signal.
+* ``eog_intervalrelated()`` raises a ``ValueError`` for a DataFrame without an ``EOG_Rate`` column,
+  as it does for a dict of epochs, instead of returning an empty DataFrame.
+* ``emg_intervalrelated()`` raises its ``ValueError`` when ``EMG_Amplitude`` or ``EMG_Activity`` is
+  missing; the column check never triggered, so a bare ``KeyError`` was raised instead.
 
 
 0.3.0
