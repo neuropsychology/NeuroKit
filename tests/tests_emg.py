@@ -39,6 +39,35 @@ def test_emg_activation():
         assert i < j
 
 
+def test_emg_activation_duration_min_is_in_seconds():
+    amplitude = np.zeros(1000)
+    amplitude[200:220] = 1  # 20 ms burst, shorter than duration_min
+    amplitude[500:800] = 1
+    _, info = nk.emg_activation(
+        emg_amplitude=amplitude, sampling_rate=1000, method="threshold", threshold=0.5, duration_min=0.05
+    )
+    assert list(info["EMG_Onsets"]) == [500]
+
+
+def test_emg_activation_duration_min_other_sampling_rates():
+    amplitude = np.zeros(1000)
+    amplitude[200:220] = 1  # 40 ms at 500 Hz, shorter than duration_min
+    amplitude[500:530] = 1  # 60 ms at 500 Hz
+    _, info = nk.emg_activation(
+        emg_amplitude=amplitude, sampling_rate=500, method="threshold", threshold=0.5, duration_min=0.05
+    )
+    assert list(info["EMG_Onsets"]) == [500]
+
+    # 0.29 s at 100 Hz is 29 samples, not 28 (0.29 * 100 = 28.999999999999996)
+    amplitude = np.zeros(1000)
+    amplitude[200:228] = 1  # 28 samples
+    amplitude[500:600] = 1
+    _, info = nk.emg_activation(
+        emg_amplitude=amplitude, sampling_rate=100, method="threshold", threshold=0.5, duration_min=0.29
+    )
+    assert list(info["EMG_Onsets"]) == [500]
+
+
 @pytest.mark.parametrize("burst_number", [1, 3])
 def test_emg_activation_pelt_labels_bursts(burst_number):
     emg = nk.emg_simulate(duration=10, sampling_rate=500, burst_number=burst_number, random_state=0)
