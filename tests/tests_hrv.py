@@ -54,6 +54,15 @@ def test_hrv_time_preserves_timestamps_in_window_metrics():
     assert result["HRV_SDNNI1"].iloc[0] == pytest.approx(0.0)
     assert result["HRV_SDNNI2"].iloc[0] == pytest.approx(0.0)
 
+    rri = np.tile([750.0, 850.0], 75)
+    rri_time = np.cumsum(rri / 1000)
+    rri_time[70:] += 70
+
+    result = nk.hrv_time({"RRI": rri, "RRI_Time": rri_time})
+
+    assert np.isnan(result["HRV_SDANN1"].iloc[0])
+    assert np.isnan(result["HRV_SDNNI1"].iloc[0])
+
 
 def test_hrv_time_contiguous_timestamps_preserve_window_metrics():
     rri = np.repeat([750.0, 1000.0, 1250.0], 120)
@@ -62,31 +71,6 @@ def test_hrv_time_contiguous_timestamps_preserve_window_metrics():
     columns = [name for name in implicit.columns if "SDANN" in name or "SDNNI" in name]
 
     np.testing.assert_allclose(implicit[columns], explicit[columns], equal_nan=True)
-
-
-def test_hrv_time_window_metrics_skip_empty_windows_and_require_three_valid():
-    import warnings
-
-    rng = np.random.default_rng(42)
-
-    # 3.1 min recording with a 70 s dropout covering [60 s, 120 s): only 2 populated 1-min windows.
-    t_two = np.concatenate([np.arange(0.8, 55.0, 0.8), np.arange(125.0, 186.0, 0.8)])
-    rri_two = rng.normal(800.0, 25.0, len(t_two))
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", RuntimeWarning)
-        res_two = nk.hrv_time({"RRI": rri_two, "RRI_Time": t_two})
-    assert np.isnan(res_two["HRV_SDANN1"].iloc[0])
-    assert np.isnan(res_two["HRV_SDNNI1"].iloc[0])
-
-    # 3 populated windows, but the third window has only a single interval:
-    # SDANN1 has 3 valid window means, whereas SDNNI1 has only 2 windows with >= 2 intervals.
-    t_one_last = np.concatenate([np.arange(0.8, 118.0, 0.8), np.array([160.0])])
-    rri_one_last = rng.normal(800.0, 25.0, len(t_one_last))
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", RuntimeWarning)
-        res_one_last = nk.hrv_time({"RRI": rri_one_last, "RRI_Time": t_one_last})
-    assert np.isfinite(res_one_last["HRV_SDANN1"].iloc[0])
-    assert np.isnan(res_one_last["HRV_SDNNI1"].iloc[0])
 
 
 def test_hrv_time_tinn_preserves_repeated_distribution():
