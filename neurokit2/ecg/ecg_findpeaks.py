@@ -577,7 +577,7 @@ def _ecg_findpeaks_khamis(signal, sampling_rate=1000, **kwargs):
     feature = np.abs(diffdata * envelope)
 
     fc = 6
-    k = ((sampling_rate / 2) * 0.0037) / fc
+    k = ((500 / 2) * 0.0037) / fc  # Original: fs / 2, window grows with fs**2; tuned at 500 Hz
     Nh = round(k * sampling_rate)  # Heuristic for Hamming window 3dB point
     b = scipy.signal.windows.hamming(Nh, sym=True)
     # Approx fc Hz low pass
@@ -596,7 +596,7 @@ def _ecg_findpeaks_khamis(signal, sampling_rate=1000, **kwargs):
     HRmin = 1.5  # Hz: 90 BPM  (don't want to go much below this, will miss ectopics otherwise!)
     HRmax = 4.0  # Hz: 240 BPM  (Shouldn't see much above this)
     fc = np.median(2 * np.array([HRmin, fftHRfreq, HRmax]))  # Kills half of second harmonic and all of the rest
-    k = ((sampling_rate / 2) * 0.0037) / fc
+    k = ((500 / 2) * 0.0037) / fc
     Nh = round(k * sampling_rate)  # Heuristic for Hamming window 3dB point
     b = scipy.signal.windows.hamming(Nh, sym=True)
     b = b / np.sum(np.abs(b))
@@ -1131,28 +1131,17 @@ def _ecg_findpeaks_elgendi(signal, sampling_rate=1000, **kwargs):
 
     blocks = mwa_qrs > mwa_beat
 
-    QRS = []
-
     qrs_duration_threshold = int(0.08 * sampling_rate)
     rr_distance_threshold = int(0.3 * sampling_rate)
 
-    for i, (prev, cur) in enumerate(zip(blocks, blocks[1:])):
-        if prev < cur:
-            start = i
+    QRS = []
+    for start, end in zip(*_ecg_findpeaks_blocks(blocks)):
+        if end - start > qrs_duration_threshold:
+            detection = np.argmax(signal[start : end + 1]) + start
+            if not QRS or detection - QRS[-1] > rr_distance_threshold:
+                QRS.append(detection)
 
-        elif prev > cur:
-            end = i - 1
-
-            if end - start > qrs_duration_threshold:
-                detection = np.argmax(signal[start : end + 1]) + start
-                if QRS:
-                    if detection - QRS[-1] > rr_distance_threshold:
-                        QRS.append(detection)
-                else:
-                    QRS.append(detection)
-
-    QRS = np.array(QRS, dtype="int")
-    return QRS
+    return np.array(QRS, dtype="int")
 
 
 def _ecg_findpeaks_elgendi2013(signal, sampling_rate=1000, **kwargs):
@@ -1174,16 +1163,8 @@ def _ecg_findpeaks_elgendi2013(signal, sampling_rate=1000, **kwargs):
     threshold = ma_beat + 0.08 * np.mean(squared)
     blocks = ma_qrs > threshold
 
-    changes = np.diff(blocks.astype(int))
-    starts = np.where(changes == 1)[0] + 1
-    ends = np.where(changes == -1)[0]
-    # Both moving averages equal the first sample, and the offset is positive,
-    # so a block cannot already be open at index 0.
-    if len(blocks) and blocks[-1]:
-        ends = np.r_[ends, len(blocks) - 1]
-
     peaks = []
-    for start, end in zip(starts, ends):
+    for start, end in zip(*_ecg_findpeaks_blocks(blocks)):
         if end - start + 1 < qrs_window:
             continue
         segment = signal[start : end + 1]
@@ -1673,6 +1654,15 @@ def _ecg_findpeaks_visibilitygraph(
 # =============================================================================
 # Utilities
 # =============================================================================
+
+
+def _ecg_findpeaks_blocks(blocks):
+    changes = np.diff(blocks.astype(int))
+    starts = np.where(changes == 1)[0] + 1
+    ends = np.where(changes == -1)[0]
+    if len(blocks) and blocks[-1]:
+        ends = np.append(ends, len(blocks) - 1)
+    return starts, ends
 
 
 def _ecg_findpeaks_MWA(signal, window_size, **kwargs):

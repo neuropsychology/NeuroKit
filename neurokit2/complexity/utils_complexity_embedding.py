@@ -1,6 +1,7 @@
 from warnings import warn
 
 import numpy as np
+import scipy.spatial
 
 from ..misc import NeuroKitWarning
 from ..signal import signal_sanitize
@@ -50,7 +51,9 @@ def complexity_embedding(signal, delay=1, dimension=3, show=False, **kwargs):
     Returns
     -------
     array
-        Embedded time-series, of shape ``length - (dimension - 1) * delay``
+        Embedded time-series, of shape ``(length - (dimension - 1) * delay, dimension)``: each row
+        is a state vector, whose columns are the values at *t*, *t + delay*, ...,
+        *t + (dimension - 1) * delay*.
 
     See Also
     ------------
@@ -129,21 +132,23 @@ def complexity_embedding(signal, delay=1, dimension=3, show=False, **kwargs):
     signal = signal_sanitize(signal)
 
     # Sanity checks
-    if isinstance(delay, float):
+    if isinstance(delay, (float, np.floating)):
         warn("`delay` must be an integer. Running `int(delay)`", category=NeuroKitWarning)
         delay = int(delay)
-    if isinstance(dimension, float):
+    if isinstance(dimension, (float, np.floating)):
         warn("`dimension` must be an integer. Running `int(dimension)`", category=NeuroKitWarning)
         dimension = int(dimension)
-    if dimension * delay > N:
-        raise ValueError(
-            "NeuroKit error: complexity_embedding(): dimension * delay should be lower than",
-            " the length of the signal.",
-        )
     if delay < 1:
         raise ValueError("NeuroKit error: complexity_embedding(): 'delay' has to be at least 1.")
+    if dimension < 1:
+        raise ValueError("NeuroKit error: complexity_embedding(): 'dimension' has to be at least 1.")
+    if dimension * delay > N:
+        raise ValueError(
+            "NeuroKit error: complexity_embedding(): dimension * delay should not exceed the length of the"
+            f" signal (here {dimension} * {delay} > {N})."
+        )
 
-    Y = np.zeros((dimension, N - (dimension - 1) * delay))
+    Y = np.empty((dimension, N - (dimension - 1) * delay))
     for i in range(dimension):
         Y[i] = signal[i * delay : i * delay + Y.shape[1]]
     embedded = Y.T
@@ -152,3 +157,23 @@ def complexity_embedding(signal, delay=1, dimension=3, show=False, **kwargs):
         complexity_attractor(embedded, **kwargs)
 
     return embedded
+
+
+def _embedding_distances(embedded, metric="euclidean"):
+    """Distances between all pairs of embedded points (i < j), each pair once, in blocks of rows."""
+    n = len(embedded)
+    if n * (n - 1) // 2 <= 2_000_000:
+        yield scipy.spatial.distance.pdist(embedded, metric=metric)
+        return
+    size = max(32, 2_000_000 // n)
+    for start in range(0, n, size):
+        dist = scipy.spatial.distance.cdist(embedded[start : start + size], embedded[start:], metric=metric)
+        rows = len(dist)
+        yield dist[:, :rows][np.triu_indices(rows, 1)]
+        yield dist[:, rows:].ravel()
+
+
+def _embedding_chebyshev_range(embedded):
+    """Smallest and largest Chebyshev distances between embedded points, without all the pairs."""
+    d_min = scipy.spatial.cKDTree(embedded).query(embedded, k=2, p=np.inf)[0][:, 1].min()
+    return d_min, np.max(np.ptp(embedded, axis=0))

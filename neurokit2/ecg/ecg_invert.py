@@ -82,8 +82,6 @@ def _ecg_inverted(ecg_signal, sampling_rate=1000, window_time=2.0):
 
 def _roll_orig_max_squared(x, window=2000):
     """With a rolling window, takes the original value corresponding to the maximum of the squared signal."""
-    x_rolled = np.lib.stride_tricks.sliding_window_view(x, window, axis=0)
-    # https://stackoverflow.com/questions/61703879/in-numpy-how-to-select-elements-based-on-the-maximum-of-their-absolute-values
-    shape = np.array(x_rolled.shape)
-    shape[-1] = -1
-    return np.take_along_axis(x_rolled, np.square(x_rolled).argmax(-1).reshape(shape), axis=-1)
+    windows = np.lib.stride_tricks.sliding_window_view(x, window)
+    high, low = windows.max(axis=1), windows.min(axis=1)
+    return np.where(high >= -low, high, low)
