@@ -13,6 +13,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
+  fewer than 3 windows with data, and no longer warn about empty windows.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
   (#1275, #1280).
 * ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats
