@@ -223,7 +223,7 @@ def _hrv_time_show(rri, **kwargs):
     return fig
 
 
-def _sdann(rri, rri_time=None, window=1):
+def _hrv_windows(rri, rri_time=None, window=1):
     window_size = window * 60 * 1000  # Convert window in min to ms
     if rri_time is None:
         # Compute the timestamps of the R-R intervals in seconds
@@ -231,44 +231,33 @@ def _sdann(rri, rri_time=None, window=1):
     # Convert timestamps to milliseconds and ensure first timestamp is equal to first interval
     rri_cumsum = (rri_time - rri_time[0]) * 1000 + rri[0]
     n_windows = int(np.round(rri_cumsum[-1] / window_size))
-    if n_windows < 3:
-        return np.nan
-    avg_rri = []
+    windows = []
     for i in range(n_windows):
         start = i * window_size
         in_window = (rri_cumsum >= start) & (rri_cumsum < start + window_size)
         window_rri = rri[in_window]
-        window_rri = window_rri[~np.isnan(window_rri)]
+        windows.append(window_rri[~np.isnan(window_rri)])
+    return windows
+
+
+def _sdann(rri, rri_time=None, window=1):
+    avg_rri = []
+    for window_rri in _hrv_windows(rri, rri_time, window):
         if len(window_rri) > 0:
             avg_rri.append(np.mean(window_rri))
     if len(avg_rri) < 3:
         return np.nan
-    sdann = np.std(avg_rri, ddof=1)
-    return sdann
+    return np.std(avg_rri, ddof=1)
 
 
 def _sdnni(rri, rri_time=None, window=1):
-    window_size = window * 60 * 1000  # Convert window in min to ms
-    if rri_time is None:
-        # Compute the timestamps of the R-R intervals in seconds
-        rri_time = np.nancumsum(rri / 1000)
-    # Convert timestamps to milliseconds and ensure first timestamp is equal to first interval
-    rri_cumsum = (rri_time - rri_time[0]) * 1000 + rri[0]
-    n_windows = int(np.round(rri_cumsum[-1] / window_size))
-    if n_windows < 3:
-        return np.nan
     sdnn_ = []
-    for i in range(n_windows):
-        start = i * window_size
-        in_window = (rri_cumsum >= start) & (rri_cumsum < start + window_size)
-        window_rri = rri[in_window]
-        window_rri = window_rri[~np.isnan(window_rri)]
+    for window_rri in _hrv_windows(rri, rri_time, window):
         if len(window_rri) >= 2:
             sdnn_.append(np.std(window_rri, ddof=1))
     if len(sdnn_) < 3:
         return np.nan
-    sdnni = np.mean(sdnn_)
-    return sdnni
+    return np.mean(sdnn_)
 
 
 def _hrv_TINN(rri, bar_x, bar_y, binsize):
