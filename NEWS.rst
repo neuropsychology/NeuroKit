@@ -18,6 +18,8 @@ Changes in Results
   ``duration_min``. Runs of activity separated by a pause shorter than ``duration_min`` now form one
   activation. This follows the ``duration_min`` docstring: the minimum duration of a period of
   activity or non-activity.
+* ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
+  fewer than 3 windows with data, and no longer warn about empty windows.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
   (#1275, #1280).
 * ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats
@@ -50,6 +52,11 @@ Changes in Results
   patterns were joined into a string of their indices, so patterns 10 and above were written with
   two digits and parsed as two symbols, which inflated the count and the sequence length used for
   the normalization. Binary LZC (the default) is unchanged.
+* ``complexity_lempelziv()`` with a ``symbolize`` method that gives more than two symbols (e.g.,
+  ``symbolize=3`` or ``"mep"``) is now normalized by n / log_a(n), with *a* the number of possible
+  symbols (the number of bins), as in Kaspar & Schuster (1987), instead of n / log2(n), which gave
+  values well above 1 for random signals (2.17 for white noise in 8 bins). The binarizations (the
+  default) and PLZC are unchanged.
 * ``complexity_delay()`` with the autocorrelation methods (``"theiler1990"``, ``"casdagli1991"``,
   ``"rosenstein1993"``) returned the delay plus one: the autocorrelation at lag 0 was labelled as
   delay 1. They now return the first lag at which the autocorrelation is at or below the
@@ -692,6 +699,19 @@ New Features
   the previous ones, corrected for the patterns found only once, a standard regularity index for
   short cardiovascular series. It also returns the normalized CCE and the regularity index
   (Porta et al., 2001).
+* ``complexity_lempelziv()`` (and ``entropy_multiscale(method="LZC")``) gains a ``normalize``
+  argument: ``"asymptotic"`` (n / log_a(n), the default, unchanged), ``"random"`` (the average
+  number of words of random sequences of the same length and number of symbols, as in Lionel
+  Barnett's fLZc library, whose LZ76 count is identical: ``symbolize="median",
+  normalize="random"`` reproduces it), ``"shuffle"`` (shuffled copies of the signal, as in
+  Schartner et al., 2015) or ``None`` (the number of words). The asymptotic bound is only reached
+  for very long sequences (random binary sequences give 1.19 for 100 symbols, 1.07 for 1,000 and
+  1.03 for 10,000), so the MSLZC of white noise rises with the scale as coarse-graining shortens
+  the signal (1.03 to 1.15 from scale 1 to 20 for 5,000 samples); with ``"random"``, it stays
+  at 1. For PLZC, only ``"shuffle"`` gives 1 for white noise, whose successive ordinal patterns
+  are not independent. ``info`` also returns the number of possible symbols (``"Alphabet"``),
+  and the docstring now describes LZC's use in consciousness science (PCI, anaesthesia, sleep
+  and psychedelics) and fLZc.
 
 Fixes
 +++++++++++++
@@ -739,7 +759,8 @@ Fixes
   longer converts the returned scores to percentages in place, and the plots show the 1% and 2%
   targets; ``show=True`` works with the ``"makowski"`` method; the docstring now lists all the
   methods and which ones use ``delay`` and ``dimension``.
-* ``complexity_lempelziv()`` is about 10 times faster, no longer fails on a one-sample signal, and
+* ``complexity_lempelziv()`` is 20 to 40 times faster on irregular signals (2 to 3 times on
+  regular ones, e.g. periodic), no longer fails on a one-sample signal, and
   with ``permutation=True`` its ``info`` keeps the ``"Permutation"``, ``"Dimension"`` and
   ``"Delay"`` entries (they were overwritten by those of ``complexity_ordinalpatterns()``).
 * ``entropy_fuzzy()`` (and ``complexity_fuzzyen()``, ``complexity_fuzzyapen()`` and
