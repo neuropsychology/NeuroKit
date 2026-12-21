@@ -872,6 +872,10 @@ def test_complexity_lempelziv_count():
         symbols = (rng.random(length) < 0.5).astype(int)
         assert _complexity_lempelziv_count(symbols) == (lz76_words(symbols), length)
 
+    # Regular sequences (long copies) and larger alphabets
+    for symbols in [[0] * 60, [0, 1] * 30, [0, 1, 1, 0, 1] * 12, [1] + [0] * 59, rng.integers(0, 6, 150)]:
+        assert _complexity_lempelziv_count(np.array(symbols)) == (lz76_words(symbols), len(symbols))
+
     # Permutation LZC with more than 10 possible patterns (dimension >= 4)
     signal = nk.signal_simulate(duration=4, sampling_rate=250, frequency=[5, 10], noise=0.5, random_state=42)
     for dimension in [3, 4, 5]:
@@ -882,6 +886,56 @@ def test_complexity_lempelziv_count():
 
     # One sample
     assert nk.complexity_lempelziv([1.0])[0] == 0
+
+
+def test_complexity_lempelziv_normalize():
+    # Test sequence of fLZc (Barnett), whose LZ76 count is 9
+    sequence = [int(s) for s in "000101000101111010001010100010101000000010000010"]
+    assert nk.complexity_lempelziv(sequence, symbolize=None, normalize=None)[0] == 9
+
+    rng = np.random.default_rng(42)
+    signal = rng.normal(size=2000)
+
+    # Asymptotic normalization (default): c / (n / log_a(n)), with a the number of possible symbols
+    for symbolize, alphabet in [("mean", 2), ("median", 2), ("C", 2), (4, 4), ("mep", 3)]:
+        lzc, info = nk.complexity_lempelziv(signal, symbolize=symbolize)
+        n = 1999 if symbolize == "C" else 2000
+        assert info["Alphabet"] == alphabet
+        assert np.isclose(lzc, info["Complexity_Kolmogorov"] * np.log(n) / (np.log(alphabet) * n))
+    _, info = nk.complexity_lempelziv(signal, dimension=4, permutation=True)
+    assert info["Alphabet"] == 24
+    # Raw count, and the booleans of antropy's API
+    lzc, info = nk.complexity_lempelziv(signal, normalize=None)
+    assert lzc == info["Complexity_Kolmogorov"] == nk.complexity_lempelziv(signal, normalize=False)[0]
+    assert nk.complexity_lempelziv(signal, normalize=True)[0] == nk.complexity_lempelziv(signal)[0]
+    with pytest.raises(ValueError):
+        nk.complexity_lempelziv(signal, normalize="maximum")
+
+    # Random sequences: white noise binarized at the median gives 1 on average (fLZc), whereas the
+    # asymptotic normalization overestimates it for short sequences; the reference is reproducible
+    noises = rng.normal(size=(20, 200))
+    lzc = [nk.complexity_lempelziv(x, symbolize="median", normalize="random")[0] for x in noises]
+    assert abs(np.mean(lzc) - 1) < 0.02
+    assert np.mean([nk.complexity_lempelziv(x, symbolize="median")[0] for x in noises]) > 1.1
+    _, info = nk.complexity_lempelziv(signal, symbolize="median", normalize="random")
+    assert nk.complexity_lempelziv(signal, symbolize="median", normalize="random")[1] == info
+    periodic = np.sin(np.linspace(0, 40 * np.pi, 2000))
+    assert nk.complexity_lempelziv(periodic, normalize="random")[0] < 0.2
+    # ... at every scale of MSLZC
+    _, info = nk.entropy_multiscale(
+        rng.normal(size=10000), method="LZC", scale=[1, 10], symbolize="median", normalize="random"
+    )
+    assert np.all(np.abs(info["Value"] - 1) < 0.05)
+
+    # Shuffled copies: 1 for white noise, even with unbalanced symbols (mean of a skewed signal) and
+    # for PLZC (whose ordinal patterns are not independent)
+    skewed = np.exp(signal)
+    lzc, info = nk.complexity_lempelziv(skewed, normalize="shuffle", random_state=3)
+    assert abs(lzc - 1) < 0.05 and nk.complexity_lempelziv(skewed, normalize="random")[0] < 0.95
+    assert nk.complexity_lempelziv(skewed, normalize="shuffle", random_state=3)[1] == info
+    plzc = nk.complexity_lempelziv(signal, dimension=4, permutation=True, normalize="shuffle", random_state=3)[0]
+    assert abs(plzc - 1) < 0.05
+    assert nk.complexity_lempelziv(signal, dimension=4, permutation=True)[0] < 0.75
 
 
 def test_fractal_petrosian():
