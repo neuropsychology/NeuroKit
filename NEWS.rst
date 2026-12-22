@@ -13,6 +13,9 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``signal_psd(method="lomb")`` now returns a one-sided density that integrates to the signal's
+  variance, like ``method="welch"`` (VanderPlas, 2018). It was scaled by half the sampling rate, so
+  ``hrv_frequency(psd_method="lomb", normalize=False)`` band powers depended on ``interpolation_rate``.
 * ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
   fewer than 3 windows with data, and no longer warn about empty windows.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
