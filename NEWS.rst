@@ -17,7 +17,7 @@ Changes in Results
 * ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
   ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
 * ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.
-* ``signal_psd(method="fft", normalize=False)`` now returns a power density.
+* ``signal_psd(method="fft")`` now uses ``scipy.signal.periodogram()``, returning a power density.
 * ``signal_psd(sampling_rate=None)`` now uses the correct default ``min_frequency``.
 * ``signal_psd()`` no longer drops its lowest frequency for some signal lengths due to rounding.
 * ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave

@@ -68,8 +68,8 @@ def signal_psd(
         The timestamps corresponding to each sample in the signal, in seconds
         (for ``"lombscargle"`` method). Defaults to None.
     **kwargs : optional
-        Keyword arguments to be passed to :func:`.scipy.signal.welch` or :func:`.np.fft.rfft` (when
-        method is 'fft', such as `n`, which determines the number of windows).
+        Keyword arguments to be passed to :func:`.scipy.signal.welch`, or ``n`` (the length of the FFT)
+        when method is ``"fft"``.
 
     See Also
     --------
@@ -89,7 +89,7 @@ def signal_psd(
 
       signal = nk.signal_simulate(duration=2, frequency=[5, 6, 50, 52, 80], noise=0.5)
 
-      # FFT method (based on numpy)
+      # FFT method (based on scipy)
       @savefig p_signal_psd1.png scale=100%
       psd_multitapers = nk.signal_psd(signal, method="fft", show=True)
       @suppress
@@ -146,7 +146,8 @@ def signal_psd(
             min_frequency = (2 / np.median(np.diff(t))) / (N / 2)  # for high frequency resolution
         else:
             min_frequency = (2 * sampling_rate) / (N / 2)  # for high frequency resolution
-        min_frequency *= 1 - 1e-9  # avoid excluding this exact frequency due to rounding
+        # Avoid excluding this exact frequency due to rounding
+        min_frequency *= 1 - 1e-9
 
     # MNE
     if method in ["multitaper", "multitapers", "mne"]:
@@ -244,9 +245,7 @@ def signal_psd(
 
 
 def _signal_psd_fft(signal, sampling_rate=1000, n=None):
-    # One-sided density, as in scipy.signal.periodogram()
-    power = 2 * np.abs(np.fft.rfft(signal, n=n)) ** 2 / (sampling_rate * len(signal[:n]))
-    frequency = np.linspace(0, sampling_rate / 2, len(power))
+    frequency, power = scipy.signal.periodogram(signal, fs=sampling_rate, nfft=n, detrend=False)
     return frequency, power
 
 
