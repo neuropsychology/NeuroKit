@@ -176,9 +176,9 @@ def signal_filter(
             filtered = _signal_filter_chebyshevii(signal_sanitized, sampling_rate, lowcut, highcut, order)
         else:
             raise ValueError(
-                "NeuroKit error: signal_filter(): 'method' should be",
-                " one of 'butterworth', 'butterworth_ba', 'butterworth_zi', 'bessel', 'chebyshevii',",
-                " 'iirnotch', 'savgol' or 'fir'.",
+                "NeuroKit error: signal_filter(): 'method' should be"
+                " one of 'butterworth', 'butterworth_ba', 'butterworth_zi', 'bessel', 'chebyshevii',"
+                " 'iirnotch', 'savgol' or 'fir'."
             )
 
     filtered[missing] = np.nan

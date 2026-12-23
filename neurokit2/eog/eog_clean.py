@@ -99,8 +99,7 @@ def eog_clean(eog_signal, sampling_rate=1000, method="neurokit"):
         clean = _eog_clean_kong1998(eog_signal, sampling_rate=sampling_rate)
     else:
         raise ValueError(
-            "NeuroKit error: eog_clean(): 'method' should be one of 'agarwal2019', 'brainstorm',",
-            "'mne', 'kong1998', 'blinker'.",
+            "NeuroKit error: eog_clean(): 'method' should be one of 'agarwal2019', 'brainstorm', 'mne', 'kong1998', 'blinker'."
         )
 
     return clean

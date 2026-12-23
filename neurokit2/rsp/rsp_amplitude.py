@@ -92,9 +92,9 @@ def rsp_amplitude(rsp_cleaned, peaks, troughs=None, method="standard", interpola
     # number of elements, and the first trough must precede the first peak.
     if (peaks.size != troughs.size) or (peaks[0] <= troughs[0]):
         raise TypeError(
-            "NeuroKit error: Please provide one of the containers ",
-            "returned by `rsp_findpeaks()` as `extrema` argument and do ",
-            "not modify its content.",
+            "NeuroKit error: Please provide one of the containers "
+            "returned by `rsp_findpeaks()` as `extrema` argument and do "
+            "not modify its content."
         )
 
     # Calculate amplitude in units of the raw signal, based on vertical

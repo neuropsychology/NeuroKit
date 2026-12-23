@@ -43,8 +43,8 @@ def mne_data(what="raw", path=None):
             path = str(mne.datasets.sample.data_path())
         except ValueError:
             raise ValueError(
-                "NeuroKit error: the mne sample data folder does not exist. ",
-                "Please specify a path to download the mne datasets.",
+                "NeuroKit error: the mne sample data folder does not exist. "
+                "Please specify a path to download the mne datasets."
             )
 
     # Raw
