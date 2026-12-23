@@ -14,10 +14,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
-* ``emg_activation()`` now converts a ``duration_min`` given in seconds to samples, as documented.
-  A numeric value was compared with run lengths in samples, so bursts and pauses shorter than
-  ``duration_min`` were kept. The default of 50 ms is unchanged. Code that passed a number of
-  samples must now pass seconds (``duration_min=0.05`` instead of ``50`` at 1000 Hz).
+* ``emg_activation()`` now treats ``duration_min`` as seconds, as documented, instead of samples. The
+  default (50 ms) is unchanged.
 * ``emg_activation()`` no longer drops activity after a pause shorter than ``duration_min``. The
   pause now counts as part of the activation.
 * ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute

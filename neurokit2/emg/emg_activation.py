@@ -150,7 +150,8 @@ def emg_activation(
 
     if duration_min == "default":
         duration_min = 0.05
-    duration_min = int(round(duration_min * sampling_rate, 9))  # round: 0.29 * 100 is 28.999...
+    # Convert seconds to samples (round() avoids 0.29 * 100 = 28.999...)
+    duration_min = int(round(duration_min * sampling_rate, 9))
 
     # Find offsets and onsets.
     method = method.lower()  # remove capitalised letters

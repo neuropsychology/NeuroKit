@@ -39,31 +39,19 @@ def test_emg_activation():
         assert i < j
 
 
-def test_emg_activation_duration_min_is_in_seconds():
+@pytest.mark.parametrize("sampling_rate, duration_min, samples", [(500, 0.05, 25), (100, 0.29, 29)])
+def test_emg_activation_duration_min(sampling_rate, duration_min, samples):
     amplitude = np.zeros(1000)
-    amplitude[200:220] = 1  # 20 ms burst, shorter than duration_min
-    amplitude[500:800] = 1
+    # One sample too short
+    amplitude[200 : 200 + samples - 1] = 1
+    # Just long enough
+    amplitude[500 : 500 + samples] = 1
     _, info = nk.emg_activation(
-        emg_amplitude=amplitude, sampling_rate=1000, method="threshold", threshold=0.5, duration_min=0.05
-    )
-    assert list(info["EMG_Onsets"]) == [500]
-
-
-def test_emg_activation_duration_min_other_sampling_rates():
-    amplitude = np.zeros(1000)
-    amplitude[200:220] = 1  # 40 ms at 500 Hz, shorter than duration_min
-    amplitude[500:530] = 1  # 60 ms at 500 Hz
-    _, info = nk.emg_activation(
-        emg_amplitude=amplitude, sampling_rate=500, method="threshold", threshold=0.5, duration_min=0.05
-    )
-    assert list(info["EMG_Onsets"]) == [500]
-
-    # 0.29 s at 100 Hz is 29 samples, not 28 (0.29 * 100 = 28.999999999999996)
-    amplitude = np.zeros(1000)
-    amplitude[200:228] = 1  # 28 samples
-    amplitude[500:600] = 1
-    _, info = nk.emg_activation(
-        emg_amplitude=amplitude, sampling_rate=100, method="threshold", threshold=0.5, duration_min=0.29
+        emg_amplitude=amplitude,
+        sampling_rate=sampling_rate,
+        method="threshold",
+        threshold=0.5,
+        duration_min=duration_min,
     )
     assert list(info["EMG_Onsets"]) == [500]
 
