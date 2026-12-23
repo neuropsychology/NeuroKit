@@ -17,6 +17,7 @@ Changes in Results
 * ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
   ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
 * ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.
+* ``signal_psd(method="fft", normalize=False)`` now returns a power density.
 * ``signal_psd(sampling_rate=None)`` now uses the correct default ``min_frequency``.
 * ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
   fewer than 3 windows with data, and no longer warn about empty windows.

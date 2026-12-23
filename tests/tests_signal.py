@@ -600,7 +600,7 @@ def test_signal_psd(recwarn):
     assert list(out.columns) == ["Frequency", "Power"]
 
 
-@pytest.mark.parametrize("method", ["burg", "lomb"])
+@pytest.mark.parametrize("method", ["burg", "fft", "lomb"])
 @pytest.mark.parametrize("sampling_rate", [50, 100])
 def test_signal_psd_density(method, sampling_rate):
     # A power density integrates to the variance of the signal, whatever the method and sampling rate

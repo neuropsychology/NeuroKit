@@ -243,8 +243,8 @@ def signal_psd(
 
 
 def _signal_psd_fft(signal, sampling_rate=1000, n=None):
-    # Power-spectrum density (PSD)
-    power = np.abs(np.fft.rfft(signal, n=n)) ** 2
+    # One-sided density, as in scipy.signal.periodogram()
+    power = 2 * np.abs(np.fft.rfft(signal, n=n)) ** 2 / (sampling_rate * len(signal[:n]))
     frequency = np.linspace(0, sampling_rate / 2, len(power))
     return frequency, power
 
