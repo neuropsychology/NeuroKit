@@ -14,11 +14,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
-* ``emg_activation()`` now returns the activity after a pause shorter than ``duration_min``. Such
-  activity was dropped, and a whole burst was dropped if the part before the pause was shorter than
-  ``duration_min``. Runs of activity separated by a pause shorter than ``duration_min`` now form one
-  activation. This follows the ``duration_min`` docstring: the minimum duration of a period of
-  activity or non-activity.
+* ``emg_activation()`` no longer drops activity after a pause shorter than ``duration_min``. The
+  pause now counts as part of the activation.
 * ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
   ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
 * ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.

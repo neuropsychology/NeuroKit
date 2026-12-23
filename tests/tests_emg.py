@@ -39,10 +39,11 @@ def test_emg_activation():
         assert i < j
 
 
-def test_emg_activation_keeps_bursts_with_short_pauses():
+def test_emg_activation_short_pause():
     amplitude = np.zeros(1000)
     amplitude[200:400] = 1
-    amplitude[410:600] = 1  # 10 ms pause, shorter than the default duration_min of 50 ms
+    # 10 ms pause, shorter than the default duration_min (50 ms)
+    amplitude[410:600] = 1
     activity, info = nk.emg_activation(emg_amplitude=amplitude, sampling_rate=1000, method="threshold", threshold=0.5)
     assert list(info["EMG_Onsets"]) == [200]
     assert list(info["EMG_Offsets"]) == [600]
