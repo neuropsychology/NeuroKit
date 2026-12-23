@@ -355,13 +355,8 @@ def _signal_psd_burg(
 ):
     nfft = int(nperseg * 2)
     ar, rho, _ = _signal_arma_burg(signal, order=order, criteria=criteria, corrected=corrected)
-    psd = _signal_psd_from_arma(ar=ar, rho=rho, sampling_rate=sampling_rate, nfft=nfft, side=side)
-
-    # signal is real, not complex
-    if nfft % 2 == 0:
-        power = psd[0 : int(nfft / 2 + 1)] * 2
-    else:
-        power = psd[0 : int((nfft + 1) / 2)] * 2
+    # Already one-sided (negative frequencies added by doubling; Campante, 2017, Eq. 7, arXiv:1711.01959)
+    power = _signal_psd_from_arma(ar=ar, rho=rho, sampling_rate=sampling_rate, nfft=nfft, side=side)
 
     # angular frequencies, w
     # for one-sided psd, w spans [0, pi]

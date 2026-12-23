@@ -600,12 +600,13 @@ def test_signal_psd(recwarn):
     assert list(out.columns) == ["Frequency", "Power"]
 
 
+@pytest.mark.parametrize("method", ["burg", "lomb"])
 @pytest.mark.parametrize("sampling_rate", [50, 100])
-def test_signal_psd_lomb_density(sampling_rate):
-    # A power density integrates to the variance of the signal, whatever the sampling rate
+def test_signal_psd_density(method, sampling_rate):
+    # A power density integrates to the variance of the signal, whatever the method and sampling rate
     pytest.importorskip("astropy")
-    signal = nk.signal_simulate(duration=20, sampling_rate=sampling_rate, frequency=5, random_state=42)
-    psd = nk.signal_psd(signal, sampling_rate=sampling_rate, method="lomb", normalize=False)
+    signal = np.random.default_rng(0).standard_normal(2000)
+    psd = nk.signal_psd(signal, sampling_rate=sampling_rate, method=method, normalize=False)
     assert np.trapezoid(psd["Power"], psd["Frequency"]) == pytest.approx(np.var(signal), rel=0.05)
 
 
