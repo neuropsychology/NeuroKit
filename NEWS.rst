@@ -14,6 +14,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``emg_activation()`` now treats ``duration_min`` as seconds, as documented, instead of samples. The
+  default (50 ms) is unchanged.
 * ``emg_activation()`` no longer drops activity after a pause shorter than ``duration_min``. The
   pause now counts as part of the activation.
 * ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute

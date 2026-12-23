@@ -39,6 +39,23 @@ def test_emg_activation():
         assert i < j
 
 
+@pytest.mark.parametrize("sampling_rate, duration_min, samples", [(500, 0.05, 25), (100, 0.29, 29)])
+def test_emg_activation_duration_min(sampling_rate, duration_min, samples):
+    amplitude = np.zeros(1000)
+    # One sample too short
+    amplitude[200 : 200 + samples - 1] = 1
+    # Just long enough
+    amplitude[500 : 500 + samples] = 1
+    _, info = nk.emg_activation(
+        emg_amplitude=amplitude,
+        sampling_rate=sampling_rate,
+        method="threshold",
+        threshold=0.5,
+        duration_min=duration_min,
+    )
+    assert list(info["EMG_Onsets"]) == [500]
+
+
 def test_emg_activation_short_pause():
     amplitude = np.zeros(1000)
     amplitude[200:400] = 1
