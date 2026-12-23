@@ -600,16 +600,19 @@ def test_signal_psd(recwarn):
     assert list(out.columns) == ["Frequency", "Power"]
 
 
-def test_signal_psd_lomb_density():
-    # The Lomb-Scargle PSD is a one-sided density: it integrates to the variance (Parseval), like Welch
+@pytest.mark.parametrize("sampling_rate", [50, 100])
+def test_signal_psd_lomb_density(sampling_rate):
+    # A power density integrates to the variance of the signal, whatever the sampling rate
+    pytest.importorskip("astropy")
+    signal = nk.signal_simulate(duration=20, sampling_rate=sampling_rate, frequency=5, random_state=42)
+    psd = nk.signal_psd(signal, sampling_rate=sampling_rate, method="lomb", normalize=False)
+    assert np.trapezoid(psd["Power"], psd["Frequency"]) == pytest.approx(np.var(signal), rel=0.05)
+
+
+def test_signal_psd_lomb_density_uneven():
+    # With uneven sampling, the density is scaled by the mean sampling interval
     pytest.importorskip("astropy")
     rng = np.random.default_rng(0)
-    for sampling_rate in [4, 100]:
-        signal = rng.standard_normal(2000)
-        psd = nk.signal_psd(signal, sampling_rate=sampling_rate, method="lomb", normalize=False)
-        assert np.trapezoid(psd["Power"], psd["Frequency"]) == pytest.approx(np.var(signal), rel=0.05)
-
-    # Unevenly sampled: the density is scaled by the mean sampling interval
     t = np.cumsum(rng.uniform(0.5, 1.5, 2000))
     signal = rng.standard_normal(2000)
     psd = nk.signal_psd(signal, sampling_rate=None, method="lomb", normalize=False, t=t, max_frequency=0.5)

@@ -325,9 +325,8 @@ def _signal_psd_lomb(signal, sampling_rate=1000, min_frequency=0, max_frequency=
             frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
                 minimum_frequency=min_frequency
             )
-        # The "psd" normalization is the classical periodogram |X|^2 / N (VanderPlas, 2018). Divide by half the
-        # (mean) sampling rate to get a one-sided density that integrates to the variance (Parseval),
-        # in the same units as the other methods (e.g., ms^2/Hz for RR intervals in ms)
+        # Astropy returns |FFT|^2 / N (VanderPlas, 2018, Eq. 58): multiply by 2 * dt to get a one-sided density
+        # (Campante, 2017, Eq. 7, arXiv:1711.01959). With uneven sampling, dt is approximated by the mean interval
         power = power * 2 * np.mean(np.diff(t))
 
     except ImportError as e:
