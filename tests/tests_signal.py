@@ -620,6 +620,15 @@ def test_signal_psd_lomb_density_uneven():
     assert np.trapezoid(psd["Power"], psd["Frequency"]) == pytest.approx(np.var(signal), rel=0.05)
 
 
+def test_signal_psd_min_frequency_timestamps():
+    # Timestamps and sampling rate should give the same default min_frequency
+    pytest.importorskip("astropy")
+    signal = nk.signal_simulate(duration=100, sampling_rate=4, frequency=0.2, random_state=42)
+    psd = nk.signal_psd(signal, sampling_rate=4, method="lomb")
+    psd_t = nk.signal_psd(signal, sampling_rate=None, method="lomb", t=np.arange(len(signal)) / 4)
+    assert psd_t["Frequency"].min() == pytest.approx(psd["Frequency"].min())
+
+
 def test_signal_distort():
     signal = nk.signal_simulate(duration=10, frequency=0.5, sampling_rate=10)
 
