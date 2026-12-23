@@ -9,6 +9,7 @@ Compatibility
 * Python 3.15 is now supported, and Python 3.10 (end of life) is no longer supported.
 * ``matplotlib>=3.10`` is now required.
 * ``setuptools`` is now only installed with the ``full`` extra, removing its ``<82`` pin.
+* ``astropy`` is now installed with the ``full`` extra.
 
 Changes in Results
 ++++++++++++++++++
@@ -18,6 +19,12 @@ Changes in Results
   ``duration_min``. Runs of activity separated by a pause shorter than ``duration_min`` now form one
   activation. This follows the ``duration_min`` docstring: the minimum duration of a period of
   activity or non-activity.
+* ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
+  ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
+* ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.
+* ``signal_psd(method="fft")`` now uses ``scipy.signal.periodogram()``, returning a power density.
+* ``signal_psd(sampling_rate=None)`` now uses the correct default ``min_frequency``.
+* ``signal_psd()`` no longer drops its lowest frequency for some signal lengths due to rounding.
 * ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
   fewer than 3 windows with data, and no longer warn about empty windows.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
@@ -716,6 +723,7 @@ New Features
 Fixes
 +++++++++++++
 
+* Error messages split over several lines are now displayed as one sentence.
 * ``ecg_invert()`` is simplified and no longer allocates samples × window floats (~8 GB for 8 min at 1000 Hz).
 * ``signal_filter()`` warns about a sampling rate below the Nyquist rate instead of raising a ``TypeError``
   when only ``lowcut`` is given, and the warning gives the correct rate for band-stop filters.

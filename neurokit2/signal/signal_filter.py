@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy.signal
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 from .signal_interpolate import signal_interpolate
 
 
@@ -176,9 +176,9 @@ def signal_filter(
             filtered = _signal_filter_chebyshevii(signal_sanitized, sampling_rate, lowcut, highcut, order)
         else:
             raise ValueError(
-                "NeuroKit error: signal_filter(): 'method' should be",
-                " one of 'butterworth', 'butterworth_ba', 'butterworth_zi', 'bessel', 'chebyshevii',",
-                " 'iirnotch', 'savgol' or 'fir'.",
+                "NeuroKit error: signal_filter(): 'method' should be"
+                " one of 'butterworth', 'butterworth_ba', 'butterworth_zi', 'bessel', 'chebyshevii',"
+                " 'iirnotch', 'savgol' or 'fir'."
             )
 
     filtered[missing] = np.nan
@@ -216,13 +216,8 @@ def _signal_filter_savgol(signal, sampling_rate=1000, order=2, window_size="defa
 # =============================================================================
 def _signal_filter_fir(signal, sampling_rate=1000, lowcut=None, highcut=None, window_size="default"):
     """Filter a signal using a FIR filter."""
-    try:
+    with _optional_import():
         import mne
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: signal_filter(): the 'mne' module is required for this method to run. ",
-            "Please install it first (`pip install mne`).",
-        )
 
     if isinstance(window_size, str):
         window_size = "auto"

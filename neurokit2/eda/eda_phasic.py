@@ -3,6 +3,7 @@ import pandas as pd
 import scipy.linalg
 import scipy.signal
 
+from ..misc import _optional_import
 from ..signal import signal_filter, signal_resample, signal_smooth
 
 
@@ -205,13 +206,8 @@ def _eda_phasic_cvxeda(
 
     """
     # Try loading cvx
-    try:
+    with _optional_import():
         import cvxopt
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: eda_decompose(): the 'cvxopt' module is required for this method to run. ",
-            "Please install it first (`pip install cvxopt`).",
-        )
 
     # Internal functions
     def _cvx(m, n):

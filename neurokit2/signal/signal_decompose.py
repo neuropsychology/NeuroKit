@@ -1,6 +1,6 @@
 import numpy as np
 
-from ..misc import as_vector
+from ..misc import _optional_import, as_vector
 
 
 def signal_decompose(signal, method="emd", n_components=None, **kwargs):
@@ -165,13 +165,8 @@ def _signal_decompose_emd(signal, ensemble=False, T=None, max_imf=-1, progress=F
     - https://towardsdatascience.com/decomposing-signal-using-empirical-mode-decomposition-algorithm-explanation-for-dummy-93a93304c541
 
     """  # noqa: E501
-    try:
+    with _optional_import():
         import PyEMD
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: _signal_decompose_emd(): the 'PyEMD' module is required for this"
-            " function to run. Please install it first (`pip install EMD-signal`).",
-        ) from e
 
     if ensemble is False:
         emd = PyEMD.EMD(extrema_detection=extrema_detection, **kwargs)

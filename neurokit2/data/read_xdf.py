@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from ..misc import _optional_import
+
 
 def read_xdf(
     filename,
@@ -947,12 +949,8 @@ def _load_xdf(
     Extended wrapper for pyxdf.load_xdf that allows selective stream dejittering.
     """
 
-    try:
+    with _optional_import():
         import pyxdf
-    except ImportError as e:
-        raise ImportError(
-            "The 'pyxdf' module is required for this function to run. Please install it first (`pip install pyxdf`)."
-        ) from e
 
     # Check if filename is a URL string
     if isinstance(filename, str) and urllib.parse.urlparse(filename).scheme in (

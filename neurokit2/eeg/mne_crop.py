@@ -1,5 +1,7 @@
 import numpy as np
 
+from ..misc import _optional_import
+
 
 def mne_crop(raw, tmin=0.0, tmax=None, include_tmax=True, smin=None, smax=None):
     """**Crop mne.Raw objects**
@@ -42,13 +44,8 @@ def mne_crop(raw, tmin=0.0, tmax=None, include_tmax=True, smin=None, smax=None):
 
     """
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: eeg_channel_add(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     # Convert time to samples
     if smin is None or smax is None:
