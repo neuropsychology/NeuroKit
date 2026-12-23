@@ -14,6 +14,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``emg_activation()`` no longer drops activity after a pause shorter than ``duration_min``. The
+  pause now counts as part of the activation.
 * ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
   ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
 * ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.
