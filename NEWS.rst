@@ -13,6 +13,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
+  ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
 * ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
   fewer than 3 windows with data, and no longer warn about empty windows.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates

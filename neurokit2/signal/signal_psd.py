@@ -325,6 +325,9 @@ def _signal_psd_lomb(signal, sampling_rate=1000, min_frequency=0, max_frequency=
             frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
                 minimum_frequency=min_frequency
             )
+        # Astropy returns |FFT|^2 / N (VanderPlas, 2018, Eq. 58): multiply by 2 * dt to get a one-sided density
+        # (Campante, 2017, Eq. 7, arXiv:1711.01959). With uneven sampling, dt is approximated by the mean interval
+        power = power * 2 * np.mean(np.diff(t))
 
     except ImportError as e:
         raise ImportError(
