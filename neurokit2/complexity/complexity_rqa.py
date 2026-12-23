@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from ..misc import _optional_import
 from .entropy_shannon import entropy_shannon
 from .optim_complexity_tolerance import _recurrence_distance, complexity_tolerance
 from .utils_recurrence_matrix import recurrence_matrix
@@ -330,7 +331,7 @@ def _complexity_rqa_pyrqa(signal, dimension=3, delay=1, tolerance=0.1, linelengt
     """Compute recurrence rate (imported in complexity_rqa)"""
     metric = _recurrence_distance(distance)
     # Try loading pyrqa
-    try:
+    with _optional_import():
         import pyrqa.analysis_type
         import pyrqa.computation
         import pyrqa.image_generator
@@ -338,11 +339,6 @@ def _complexity_rqa_pyrqa(signal, dimension=3, delay=1, tolerance=0.1, linelengt
         import pyrqa.neighbourhood
         import pyrqa.settings
         import pyrqa.time_series
-    except (ModuleNotFoundError, ImportError) as e:
-        raise ImportError(
-            "NeuroKit error: complexity_rqa(): the 'pyrqa' module is required for this function to run. ",
-            "Please install it first (`pip install PyRQA`).",
-        ) from e
 
     # Get neighbourhood
     r = pyrqa.neighbourhood.FixedRadius(tolerance)

@@ -6,6 +6,8 @@ import urllib.request
 import pandas as pd
 from sklearn import datasets as sklearn_datasets
 
+from ..misc import _optional_import
+
 
 def data(dataset="bio_eventrelated_100hz"):
     """**NeuroKit Datasets**
@@ -224,14 +226,8 @@ def data(dataset="bio_eventrelated_100hz"):
 
     # TODO: Add more EEG (fif and edf datasets)
     if dataset in ["eeg_1min_200hz"]:
-        try:
+        with _optional_import():
             import mne
-        except ImportError:
-            raise ImportError(
-                "NeuroKit error: data(): the 'mne' module is required",
-                " for this dataset to be loaded. ",
-                "Please install it first (`pip install mne`).",
-            )
 
         url = "https://github.com/neuropsychology/NeuroKit/blob/dev/data/eeg_1min_200hz_raw.fif?raw=true"
         with urllib.request.urlopen(url) as response:

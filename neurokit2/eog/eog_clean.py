@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import scipy.ndimage
 
-from ..misc import NeuroKitWarning, as_vector
+from ..misc import NeuroKitWarning, _optional_import, as_vector
 from ..signal import signal_filter
 
 
@@ -181,13 +181,8 @@ def _eog_clean_mne(eog_signal, sampling_rate=1000):
 
     """
     # Make sure MNE is installed
-    try:
+    with _optional_import():
         import mne
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: eog_clean(): the 'mne' module is required for this method to run. "
-            "Please install it first (`pip install mne`)."
-        )
 
     # Filter
     clean = mne.filter.filter_data(

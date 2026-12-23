@@ -2,6 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from ..misc import _optional_import
 from .signal_psd import signal_psd
 
 
@@ -233,14 +234,8 @@ def _signal_power_continuous(signal, frequency_band, sampling_rate=1000):
 
 
 def _signal_power_continuous_get(signal, frequency_band, sampling_rate=1000, precision=20):
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: signal_power(): the 'mne'",
-            "module is required. ",
-            "Please install it first (`pip install mne`).",
-        ) from e  # explicitly raise error from ImportError exception
 
     out = mne.time_frequency.tfr_array_morlet(
         [[signal]],

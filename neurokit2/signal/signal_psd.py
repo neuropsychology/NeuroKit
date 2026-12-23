@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import scipy.signal
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 
 
 def signal_psd(
@@ -255,14 +255,8 @@ def _signal_psd_fft(signal, sampling_rate=1000, n=None):
 
 
 def _signal_psd_multitaper(signal, sampling_rate=1000, min_frequency=0, max_frequency=np.inf):
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: signal_psd(): the 'mne'",
-            " module is required for the 'mne' method to run.",
-            " Please install it first (`pip install mne`).",
-        ) from e
 
     power, frequency = mne.time_frequency.psd_array_multitaper(
         signal,
@@ -309,32 +303,25 @@ def _signal_psd_welch(signal, sampling_rate=1000, nperseg=None, window_type="han
 
 
 def _signal_psd_lomb(signal, sampling_rate=1000, min_frequency=0, max_frequency=np.inf, t=None):
-    try:
+    with _optional_import():
         import astropy.timeseries
 
-        if t is None:
-            if max_frequency == np.inf:
-                max_frequency = sampling_rate / 2  # sanitize highest frequency
-            t = np.arange(len(signal)) / sampling_rate
-            frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
-                minimum_frequency=min_frequency, maximum_frequency=max_frequency
-            )
-        else:
-            # determine maximum frequency with astropy defaults for unevenly spaced data
-            # https://docs.astropy.org/en/stable/api/astropy.timeseries.LombScargle.html#astropy.timeseries.LombScargle.autopower
-            frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
-                minimum_frequency=min_frequency
-            )
-        # Astropy returns |FFT|^2 / N (VanderPlas, 2018, Eq. 58): multiply by 2 * dt to get a one-sided density
-        # (Campante, 2017, Eq. 7, arXiv:1711.01959). With uneven sampling, dt is approximated by the mean interval
-        power = power * 2 * np.mean(np.diff(t))
-
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: signal_psd(): the 'astropy'",
-            " module is required for the 'lomb' method to run.",
-            " Please install it first (`pip install astropy`).",
-        ) from e
+    if t is None:
+        if max_frequency == np.inf:
+            max_frequency = sampling_rate / 2  # sanitize highest frequency
+        t = np.arange(len(signal)) / sampling_rate
+        frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
+            minimum_frequency=min_frequency, maximum_frequency=max_frequency
+        )
+    else:
+        # determine maximum frequency with astropy defaults for unevenly spaced data
+        # https://docs.astropy.org/en/stable/api/astropy.timeseries.LombScargle.html#astropy.timeseries.LombScargle.autopower
+        frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
+            minimum_frequency=min_frequency
+        )
+    # Astropy returns |FFT|^2 / N (VanderPlas, 2018, Eq. 58): multiply by 2 * dt to get a one-sided density
+    # (Campante, 2017, Eq. 7, arXiv:1711.01959). With uneven sampling, dt is approximated by the mean interval
+    power = power * 2 * np.mean(np.diff(t))
 
     return frequency, power
 
