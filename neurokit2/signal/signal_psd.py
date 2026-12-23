@@ -146,6 +146,7 @@ def signal_psd(
             min_frequency = (2 / np.median(np.diff(t))) / (N / 2)  # for high frequency resolution
         else:
             min_frequency = (2 * sampling_rate) / (N / 2)  # for high frequency resolution
+        min_frequency *= 1 - 1e-9  # avoid excluding this exact frequency due to rounding
 
     # MNE
     if method in ["multitaper", "multitapers", "mne"]:

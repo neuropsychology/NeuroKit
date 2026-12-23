@@ -629,6 +629,15 @@ def test_signal_psd_min_frequency_timestamps():
     assert psd_t["Frequency"].min() == pytest.approx(psd["Frequency"].min())
 
 
+@pytest.mark.parametrize("method", ["burg", "fft", "welch"])
+def test_signal_psd_min_frequency_rounding(method):
+    # The default min_frequency is a frequency of the spectrum and should always be included
+    for n in range(400, 600, 10):
+        signal = np.random.default_rng(0).standard_normal(n)
+        psd = nk.signal_psd(signal, sampling_rate=100, method=method)
+        assert psd["Frequency"].min() == pytest.approx(4 * 100 / n)
+
+
 def test_signal_distort():
     signal = nk.signal_simulate(duration=10, frequency=0.5, sampling_rate=10)
 
