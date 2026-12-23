@@ -1,5 +1,8 @@
+from warnings import warn
+
 import numpy as np
 
+from ..misc import NeuroKitWarning
 from ..signal import signal_interpolate
 from .rsp_fixpeaks import _rsp_fixpeaks_retrieve
 
@@ -35,7 +38,8 @@ def rsp_amplitude(rsp_cleaned, peaks, troughs=None, method="standard", interpola
     Returns
     -------
     array
-        A vector containing the respiratory amplitude.
+        A vector containing the respiratory amplitude. If peaks or troughs are empty,
+        returns ``NaN`` values and emits a :class:`.NeuroKitWarning`.
 
     See Also
     --------
@@ -77,13 +81,20 @@ def rsp_amplitude(rsp_cleaned, peaks, troughs=None, method="standard", interpola
     # Format input.
     peaks, troughs = _rsp_fixpeaks_retrieve(peaks, troughs)
 
+    if len(peaks) == 0 or len(troughs) == 0:
+        warn(
+            "No complete breathing cycle found (missing peaks or troughs), returning NaN for respiratory amplitude.",
+            category=NeuroKitWarning,
+        )
+        return np.full(len(rsp_cleaned), np.nan)
+
     # To consistently calculate amplitude, peaks and troughs must have the same
     # number of elements, and the first trough must precede the first peak.
     if (peaks.size != troughs.size) or (peaks[0] <= troughs[0]):
         raise TypeError(
-            "NeuroKit error: Please provide one of the containers ",
-            "returned by `rsp_findpeaks()` as `extrema` argument and do ",
-            "not modify its content.",
+            "NeuroKit error: Please provide one of the containers "
+            "returned by `rsp_findpeaks()` as `extrema` argument and do "
+            "not modify its content."
         )
 
     # Calculate amplitude in units of the raw signal, based on vertical

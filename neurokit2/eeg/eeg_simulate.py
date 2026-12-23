@@ -1,6 +1,6 @@
 import numpy as np
 
-from ..misc import check_random_state
+from ..misc import _optional_import, check_random_state
 
 
 def eeg_simulate(duration=1, length=None, sampling_rate=1000, noise=0.1, random_state=None):
@@ -37,16 +37,10 @@ def eeg_simulate(duration=1, length=None, sampling_rate=1000, noise=0.1, random_
 
     """
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
         import mne.datasets
         import mne.simulation
-
-    except ImportError as e:
-        raise ImportError(
-            "The 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     # Seed the random generator for reproducible results
     rng = check_random_state(random_state)

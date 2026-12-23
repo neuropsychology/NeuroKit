@@ -5,7 +5,7 @@ from warnings import warn
 import numpy as np
 import pandas as pd
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 from ..signal import signal_resample
 
 
@@ -55,14 +55,8 @@ def read_acqknowledge(filename, sampling_rate="max", resample_method="interpolat
 
     """
     # Try loading bioread
-    try:
+    with _optional_import():
         import bioread
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: read_acqknowledge(): the 'bioread' module is required",
-            " for this function to run. ",
-            "Please install it first (`pip install bioread`).",
-        )
 
     # Check filename
     if ".acq" not in filename:

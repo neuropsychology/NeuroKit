@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 
 
 def eda_plot(eda_signals, info=None, static=True):
@@ -66,7 +66,7 @@ def eda_plot(eda_signals, info=None, static=True):
 
     # Determine unit of x-axis.
     x_label = "Time (seconds)"
-    x_axis = np.linspace(0, len(eda_signals) / info["sampling_rate"], len(eda_signals))
+    x_axis = np.arange(len(eda_signals)) / info["sampling_rate"]
 
     if static:
         fig, (ax0, ax1, ax2) = plt.subplots(nrows=3, ncols=1, sharex=True)
@@ -130,16 +130,9 @@ def eda_plot(eda_signals, info=None, static=True):
 
     else:
         # Create interactive plot with plotly.
-        try:
+        with _optional_import():
             import plotly.graph_objects as go
             from plotly.subplots import make_subplots
-
-        except ImportError as e:
-            raise ImportError(
-                "NeuroKit error: ppg_plot(): the 'plotly'",
-                " module is required when 'static' is False.",
-                " Please install it first (`pip install plotly`).",
-            ) from e
 
         fig = make_subplots(
             rows=3,
@@ -284,15 +277,8 @@ def _eda_plot_dashedsegments(eda_signals, ax, x_axis, onsets, peaks, half_recove
         ax.scatter(x_axis[end_onset.index], end_onset.values, alpha=0)
     else:
         # Create interactive plot with plotly.
-        try:
+        with _optional_import():
             import plotly.graph_objects as go
-
-        except ImportError as e:
-            raise ImportError(
-                "NeuroKit error: ppg_plot(): the 'plotly'",
-                " module is required when 'static' is False.",
-                " Please install it first (`pip install plotly`).",
-            ) from e
         # Plot with plotly.
         # Mark onsets, peaks, and half-recovery.
         ax.add_trace(

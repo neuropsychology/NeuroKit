@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
 
+from ..misc import _optional_import
+
 
 def mne_channel_add(raw, channel, channel_type=None, channel_name=None, sync_index_raw=0, sync_index_channel=0):
     """**Add channel as array to MNE**
@@ -55,13 +57,8 @@ def mne_channel_add(raw, channel, channel_type=None, channel_name=None, sync_ind
     """
 
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: eeg_channel_add(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        )
 
     if channel_name is None:
         if isinstance(channel, pd.Series):

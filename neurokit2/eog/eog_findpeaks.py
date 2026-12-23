@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from ..epochs import epochs_create, epochs_to_array
-from ..misc import as_vector
+from ..misc import _optional_import, as_vector
 from ..signal import signal_findpeaks, signal_fixpeaks
 from ..stats import fit_rmse, rescale
 from .eog_features import _eog_features_delineate
@@ -217,13 +217,8 @@ def _eog_findpeaks_mne(eog_cleaned):
 
     """
     # Make sure MNE is installed
-    try:
+    with _optional_import():
         import mne
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: signal_filter(): the 'mne' module is required for this method to run. ",
-            "Please install it first (`pip install mne`).",
-        )
 
     # Find peaks
     eog_events, _ = mne.preprocessing.peak_finder(eog_cleaned, extrema=1, verbose=False)

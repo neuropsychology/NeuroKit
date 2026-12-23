@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy.signal
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 from .signal_interpolate import signal_interpolate
 
 
@@ -176,9 +176,9 @@ def signal_filter(
             filtered = _signal_filter_chebyshevii(signal_sanitized, sampling_rate, lowcut, highcut, order)
         else:
             raise ValueError(
-                "NeuroKit error: signal_filter(): 'method' should be",
-                " one of 'butterworth', 'butterworth_ba', 'butterworth_zi', 'bessel', 'chebyshevii',",
-                " 'iirnotch', 'savgol' or 'fir'.",
+                "NeuroKit error: signal_filter(): 'method' should be"
+                " one of 'butterworth', 'butterworth_ba', 'butterworth_zi', 'bessel', 'chebyshevii',"
+                " 'iirnotch', 'savgol' or 'fir'."
             )
 
     filtered[missing] = np.nan
@@ -216,13 +216,8 @@ def _signal_filter_savgol(signal, sampling_rate=1000, order=2, window_size="defa
 # =============================================================================
 def _signal_filter_fir(signal, sampling_rate=1000, lowcut=None, highcut=None, window_size="default"):
     """Filter a signal using a FIR filter."""
-    try:
+    with _optional_import():
         import mne
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: signal_filter(): the 'mne' module is required for this method to run. ",
-            "Please install it first (`pip install mne`).",
-        )
 
     if isinstance(window_size, str):
         window_size = "auto"
@@ -336,11 +331,12 @@ def _signal_filter_iirnotch(signal, sampling_rate, cutoff=0.05, Q=0.005):
 def _signal_filter_sanitize(lowcut=None, highcut=None, sampling_rate=1000, normalize=False):
     # Sanity checks
     if lowcut is not None or highcut is not None:
-        if sampling_rate <= 2 * np.nanmax(np.array([lowcut, highcut], dtype=np.float64)):
+        min_sampling_rate = 2 * np.nanmax(np.array([lowcut, highcut], dtype=np.float64))
+        if sampling_rate <= min_sampling_rate:
             warn(
                 "The sampling rate is too low. Sampling rate"
                 " must exceed the Nyquist rate to avoid aliasing problem."
-                f" In this analysis, the sampling rate has to be higher than {2 * highcut} Hz",
+                f" In this analysis, the sampling rate has to be higher than {min_sampling_rate:g} Hz",
                 category=NeuroKitWarning,
             )
 

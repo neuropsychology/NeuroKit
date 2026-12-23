@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 
 
 def emg_plot(emg_signals, info=None, static=True):
@@ -69,7 +69,7 @@ def emg_plot(emg_signals, info=None, static=True):
         raise ValueError("NeuroKit error: The `emg_signals` argument must be the DataFrame returned by `emg_process()`.")
 
     # Determine what to display on the x-axis, mark activity.
-    x_axis = np.linspace(0, emg_signals.shape[0] / info["sampling_rate"], emg_signals.shape[0])
+    x_axis = np.arange(emg_signals.shape[0]) / info["sampling_rate"]
 
     if static is True:
         _emg_plot_static(emg_signals, x_axis, onsets, offsets, info["sampling_rate"])
@@ -167,15 +167,9 @@ def _emg_plot_static(emg_signals, x_axis, onsets, offsets, sampling_rate):
 
 
 def _emg_plot_interactive(emg_signals, x_axis, onsets, offsets, sampling_rate):
-    try:
+    with _optional_import():
         import plotly.graph_objects as go
         from plotly.subplots import make_subplots
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: emg_plot(): the 'plotly' "
-            "module is required for this feature."
-            "Please install it first (`pip install plotly`)."
-        )
 
     # Prepare figure.
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True)

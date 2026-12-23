@@ -2,6 +2,8 @@ import os
 
 import numpy as np
 
+from ..misc import _optional_import
+
 
 def read_video(filename="video.mp4"):
     """**Reads a video file into an array**
@@ -31,13 +33,8 @@ def read_video(filename="video.mp4"):
 
     """
     # Try loading cv2
-    try:
+    with _optional_import():
         import cv2
-    except ImportError:
-        raise ImportError(
-            "The 'cv2' module is required for this function to run. ",
-            "Please install it first (`pip install opencv-python`).",
-        )
 
     # Check if file exists
     assert os.path.isfile(filename) is True, f"No file found with the specified name ({filename})."

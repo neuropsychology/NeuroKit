@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 
 
 def rsp_plot(rsp_signals, info=None, static=True):
@@ -85,7 +85,7 @@ def rsp_plot(rsp_signals, info=None, static=True):
 
     # Determine unit of x-axis.
     x_label = "Time (seconds)"
-    x_axis = np.linspace(0, len(rsp_signals) / info["sampling_rate"], len(rsp_signals))
+    x_axis = np.arange(len(rsp_signals)) / info["sampling_rate"]
 
     if static:
         fig, ax = plt.subplots(nrows=nrow, ncols=1, sharex=True)
@@ -202,16 +202,9 @@ def rsp_plot(rsp_signals, info=None, static=True):
             ax[4].legend(loc="upper right")
     else:
         # Generate interactive plot with plotly.
-        try:
+        with _optional_import():
             import plotly.graph_objects as go
             from plotly.subplots import make_subplots
-
-        except ImportError as e:
-            raise ImportError(
-                "NeuroKit error: rsp_plot(): the 'plotly'",
-                " module is required when 'static' is False.",
-                " Please install it first (`pip install plotly`).",
-            ) from e
 
         subplot_titles = ["Raw and Cleaned Signal", "Breathing Rate"]
         if "RSP_Amplitude" in list(rsp_signals.columns):
