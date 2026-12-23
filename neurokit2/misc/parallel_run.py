@@ -1,3 +1,6 @@
+from ._warnings import _optional_import
+
+
 def parallel_run(function, arguments_list, n_jobs=-2, **kwargs):
     """**Parallel processing utility function** (requires the ```joblib`` package)
 
@@ -37,13 +40,8 @@ def parallel_run(function, arguments_list, n_jobs=-2, **kwargs):
 
     """
     # Try loading mne
-    try:
+    with _optional_import():
         import joblib
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: parallel_run(): the 'joblib' module is required for this function to run. ",
-            "Please install it first (`pip install joblib`).",
-        ) from e
 
     parallel = joblib.Parallel(n_jobs=n_jobs, **kwargs)
     funs = (joblib.delayed(function)(**arguments) for arguments in arguments_list)

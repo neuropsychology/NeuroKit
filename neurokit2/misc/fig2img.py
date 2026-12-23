@@ -1,5 +1,7 @@
 import io
 
+from ._warnings import _optional_import
+
 
 def fig2img(fig):
     """Matplotlib Figure to PIL Image
@@ -31,13 +33,8 @@ def fig2img(fig):
 
     """
 
-    try:
+    with _optional_import():
         import PIL.Image
-    except ImportError as e:
-        raise ImportError(
-            "fig2img(): the 'PIL' (Pillow) module is required for this function to run. ",
-            "Please install it first (`pip install pillow`).",
-        ) from e
 
     buffer = io.BytesIO()
     fig.savefig(buffer)

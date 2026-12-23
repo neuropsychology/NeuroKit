@@ -1,3 +1,6 @@
+from ..misc import _optional_import
+
+
 def eeg_source(raw, src, bem, method="sLORETA", show=False, verbose="WARNING", **kwargs):
     """**Source Reconstruction for EEG data**
 
@@ -27,13 +30,8 @@ def eeg_source(raw, src, bem, method="sLORETA", show=False, verbose="WARNING", *
 
     """
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: mne_templateMRI(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     if "trans" not in kwargs.keys():
         trans = "fsaverage"  # MNE has a built-in fsaverage transformation

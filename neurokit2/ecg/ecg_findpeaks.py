@@ -10,7 +10,7 @@ import scipy.signal
 import scipy.stats
 from scipy.ndimage import percentile_filter
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 from ..signal import (
     signal_findpeaks,
     signal_plot,
@@ -1567,13 +1567,8 @@ def _ecg_findpeaks_visibilitygraph(
     """
 
     # Try loading ts2vg
-    try:
+    with _optional_import():
         import ts2vg
-    except ImportError as import_error:
-        raise ImportError(
-            "NeuroKit error: ecg_findpeaks(): the 'ts2vg' module is required for"
-            " this method to run. Please install it first (`pip install ts2vg`)."
-        ) from import_error
 
     # Initialize variables
     N = len(signal)  # Signal length

@@ -9,6 +9,7 @@ Compatibility
 * Python 3.15 is now supported, and Python 3.10 (end of life) is no longer supported.
 * ``matplotlib>=3.10`` is now required.
 * ``setuptools`` is now only installed with the ``full`` extra, removing its ``<82`` pin.
+* ``astropy`` is now installed with the ``full`` extra.
 
 Changes in Results
 ++++++++++++++++++
@@ -17,6 +18,14 @@ Changes in Results
   A numeric value was compared with run lengths in samples, so bursts and pauses shorter than
   ``duration_min`` were kept. The default of 50 ms is unchanged. Code that passed a number of
   samples must now pass seconds (``duration_min=0.05`` instead of ``50`` at 1000 Hz).
+* ``emg_activation()`` no longer drops activity after a pause shorter than ``duration_min``. The
+  pause now counts as part of the activation.
+* ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
+  ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
+* ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.
+* ``signal_psd(method="fft")`` now uses ``scipy.signal.periodogram()``, returning a power density.
+* ``signal_psd(sampling_rate=None)`` now uses the correct default ``min_frequency``.
+* ``signal_psd()`` no longer drops its lowest frequency for some signal lengths due to rounding.
 * ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
   fewer than 3 windows with data, and no longer warn about empty windows.
 * ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
@@ -715,6 +724,7 @@ New Features
 Fixes
 +++++++++++++
 
+* Error messages split over several lines are now displayed as one sentence.
 * ``ecg_invert()`` is simplified and no longer allocates samples × window floats (~8 GB for 8 min at 1000 Hz).
 * ``signal_filter()`` warns about a sampling rate below the Nyquist rate instead of raising a ``TypeError``
   when only ``lowcut`` is given, and the warning gives the correct rate for band-stop filters.

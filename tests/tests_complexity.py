@@ -2417,6 +2417,8 @@ def test_entropy_spectral():
     # the log of the number of frequency bins
     spen, info = nk.entropy_spectral(x, method="fft", sampling_rate=100, min_frequency=1)
     power = np.abs(np.fft.rfft(x - np.mean(x))) ** 2
+    # The Nyquist frequency is not doubled in a one-sided spectrum
+    power[-1] /= 2
     power = power[np.fft.rfftfreq(len(x), 1 / 100) >= 1]
     p = power / np.sum(power)
     assert np.isclose(spen, -np.sum(p * np.log2(p)) / np.log2(len(p)))

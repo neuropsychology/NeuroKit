@@ -600,6 +600,44 @@ def test_signal_psd(recwarn):
     assert list(out.columns) == ["Frequency", "Power"]
 
 
+@pytest.mark.parametrize("method", ["burg", "fft", "lomb"])
+@pytest.mark.parametrize("sampling_rate", [50, 100])
+def test_signal_psd_density(method, sampling_rate):
+    # A power density integrates to the variance of the signal, whatever the method and sampling rate
+    pytest.importorskip("astropy")
+    signal = np.random.default_rng(0).standard_normal(2000)
+    psd = nk.signal_psd(signal, sampling_rate=sampling_rate, method=method, normalize=False)
+    assert np.trapezoid(psd["Power"], psd["Frequency"]) == pytest.approx(np.var(signal), rel=0.05)
+
+
+def test_signal_psd_lomb_density_uneven():
+    # With uneven sampling, the density is scaled by the mean sampling interval
+    pytest.importorskip("astropy")
+    rng = np.random.default_rng(0)
+    t = np.cumsum(rng.uniform(0.5, 1.5, 2000))
+    signal = rng.standard_normal(2000)
+    psd = nk.signal_psd(signal, sampling_rate=None, method="lomb", normalize=False, t=t, max_frequency=0.5)
+    assert np.trapezoid(psd["Power"], psd["Frequency"]) == pytest.approx(np.var(signal), rel=0.05)
+
+
+def test_signal_psd_min_frequency_timestamps():
+    # Timestamps and sampling rate should give the same default min_frequency
+    pytest.importorskip("astropy")
+    signal = nk.signal_simulate(duration=100, sampling_rate=4, frequency=0.2, random_state=42)
+    psd = nk.signal_psd(signal, sampling_rate=4, method="lomb")
+    psd_t = nk.signal_psd(signal, sampling_rate=None, method="lomb", t=np.arange(len(signal)) / 4)
+    assert psd_t["Frequency"].min() == pytest.approx(psd["Frequency"].min())
+
+
+@pytest.mark.parametrize("method", ["burg", "fft", "welch"])
+def test_signal_psd_min_frequency_rounding(method):
+    # The default min_frequency is a frequency of the spectrum and should always be included
+    for n in range(400, 600, 10):
+        signal = np.random.default_rng(0).standard_normal(n)
+        psd = nk.signal_psd(signal, sampling_rate=100, method=method)
+        assert psd["Frequency"].min() == pytest.approx(4 * 100 / n)
+
+
 def test_signal_distort():
     signal = nk.signal_simulate(duration=10, frequency=0.5, sampling_rate=10)
 
