@@ -649,6 +649,8 @@ Changes in Results
   the flattened data), which also changes ``eeg_gfp(method="l2", robust=True)``.
 * ``ecg_delineate(method="dwt")`` can select a different T peak (and therefore different T onsets and offsets),
   because the latency penalty of the T-peak candidates is now symmetric (absolute value).
+* ``ecg_delineate(method="dwt")``: the default ``amplitude_weight`` of the P/T-peak candidate score is now 0.2
+  (was 0.3), which can change the selected P and T peaks and the onsets/offsets derived from them.
 * ``ecg_findpeaks(method="elgendi2010")`` fixes an off-by-one error in the R-peak search window.
 
 New Features

@@ -376,7 +376,7 @@ def _dwt_delineate_tp_peaks(
     degree_ppeak=2,
     epsilon_T_weight=0.25,
     epsilon_P_weight=0.02,
-    amplitude_weight=0.3,
+    amplitude_weight=0.2,
 ):
     """
     Parameters
