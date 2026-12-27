@@ -2594,6 +2594,7 @@ dependencies = [
 
 [package.optional-dependencies]
 full = [
+    { name = "astropy" },
     { name = "bioread" },
     { name = "cvxopt" },
     { name = "emd-signal" },
@@ -2614,7 +2615,6 @@ full = [
 [package.dev-dependencies]
 dev = [
     { name = "antropy" },
-    { name = "astropy" },
     { name = "biosppy" },
     { name = "coverage" },
     { name = "entropyhub" },
@@ -2646,7 +2646,6 @@ dev = [
 ]
 docs = [
     { name = "antropy" },
-    { name = "astropy" },
     { name = "biosppy" },
     { name = "coverage" },
     { name = "entropyhub" },
@@ -2673,7 +2672,6 @@ docs = [
 ]
 test = [
     { name = "antropy" },
-    { name = "astropy" },
     { name = "biosppy" },
     { name = "coverage" },
     { name = "entropyhub" },
@@ -2689,6 +2687,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
+    { name = "astropy", marker = "extra == 'full'" },
     { name = "bioread", marker = "extra == 'full'" },
     { name = "cvxopt", marker = "extra == 'full'" },
     { name = "emd-signal", marker = "extra == 'full'" },
@@ -2717,7 +2716,6 @@ provides-extras = ["full"]
 [package.metadata.requires-dev]
 dev = [
     { name = "antropy" },
-    { name = "astropy" },
     { name = "biosppy", specifier = "==0.6.1" },
     { name = "coverage" },
     { name = "entropyhub" },
@@ -2747,7 +2745,6 @@ dev = [
 ]
 docs = [
     { name = "antropy" },
-    { name = "astropy" },
     { name = "biosppy", specifier = "==0.6.1" },
     { name = "coverage" },
     { name = "entropyhub" },
@@ -2772,7 +2769,6 @@ docs = [
 ]
 test = [
     { name = "antropy" },
-    { name = "astropy" },
     { name = "biosppy", specifier = "==0.6.1" },
     { name = "coverage" },
     { name = "entropyhub" },

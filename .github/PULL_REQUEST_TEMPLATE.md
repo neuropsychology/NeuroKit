@@ -1,27 +1,32 @@
-This is a template for making a pull-request. You can remove the text and sections and write your own thing if you wish, just make sure you give enough information about how and why. If you have any issues or difficulties, don't hesitate to open an issue so we can help.
-
+<!--
+Please keep this template: keep every heading below, in this order, and write under each one.
+If a section does not apply to your PR, write "Not applicable" under its heading instead of removing it.
+The checklist is always required. "What I did myself" and "AI assistance" are required if you used AI tools; if you did not, you can remove both.
+Text between these comment markers is not shown in the PR and can stay.
+If you have any issues or difficulties, don't hesitate to open an issue so we can help.
+-->
 
 # Description
 
-This PR aims at adding this feature...
+<!-- What does this PR do, and why? E.g., "This PR fixes ..." or "This PR adds ..." -->
 
 # Proposed Changes
 
-I changed the `foo()` function so that ...
+<!-- What did you change? E.g., "I changed the `foo()` function so that ..." -->
 
 # What I did myself
 
-Describe, in your own words, the work you did yourself: how you found the problem, how you checked that the change is correct (e.g., against the reference paper or implementation), and what you tested.
+<!-- Required if you used AI tools. In your own words: how you found the problem, how you checked that the change is correct (e.g., against the reference paper or implementation), and what you tested. -->
 
 # AI assistance
 
-Write "None" if you did not use AI tools. Otherwise, list every tool you used (e.g., Copilot, ChatGPT, Claude, Cursor) and, for each one, exactly what it did:
-
-- **Finding the problem**: did a tool identify the bug or suggest the feature?
-- **Code**: which parts were generated or suggested, and what you changed afterwards.
-- **Tests**: were the tests generated, and how did you verify that they fail without the fix?
-- **Text**: docstrings, NEWS entry, comments (the PR description itself must be your own words).
-
+<!--
+Required if you used AI tools. List every tool you used (e.g., Copilot, ChatGPT, Claude, Cursor) and, for each one, exactly what it did:
+- Finding the problem: did a tool identify the bug or suggest the feature?
+- Code: which parts were generated or suggested, and what you changed afterwards.
+- Tests: were the tests generated, and how did you verify that they fail without the fix?
+- Text: docstrings, NEWS entry, comments (the PR description itself must be your own words).
+-->
 
 # Checklist
 

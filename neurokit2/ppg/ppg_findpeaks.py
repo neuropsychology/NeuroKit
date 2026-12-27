@@ -397,10 +397,8 @@ def _ppg_findpeaks_charlton(
         "tol_durn": 0.05,  # tolerance window (+/- tol_durn) within which to search for true peak either side of candidate peak
     }
 
-    options["tol_durn"] = 0.15  # added for neurokit implementation
-
     # Split into overlapping windows
-    no_samps_in_win = options["win_len"] * sampling_rate
+    no_samps_in_win = int(round(options["win_len"] * sampling_rate))
     if len(signal) <= no_samps_in_win:
         win_starts = 0
         win_ends = len(signal) - 1
@@ -453,18 +451,18 @@ def _ppg_findpeaks_charlton(
             tol_durn = 0.2
         elif rel_fs < 20:
             tol_durn = 0.1
-        tol = int(np.ceil(rel_fs * tol_durn))
+        tol = int(np.ceil(sampling_rate * tol_durn))
 
         for pk_no in range(len(p)):
-            segment = win_sig[(p[pk_no] - tol) : (p[pk_no] + tol + 1)]
-            temp = np.argmax(segment)
-            p[pk_no] = p[pk_no] - tol + temp
+            start = max(0, p[pk_no] - tol)
+            segment = win_sig[start : (p[pk_no] + tol + 1)]
+            p[pk_no] = start + np.argmax(segment)
 
         # Correct onset indices by finding highest point within tolerance either side of detected onsets
         for onset_no in range(len(t)):
-            segment = win_sig[(t[onset_no] - tol) : (t[onset_no] + tol + 1)]
-            temp = np.argmin(segment)
-            t[onset_no] = t[onset_no] - tol + temp
+            start = max(0, t[onset_no] - tol)
+            segment = win_sig[start : (t[onset_no] + tol + 1)]
+            t[onset_no] = start + np.argmin(segment)
 
         # Store peaks and onsets
         win_peaks = [peak + win_starts[win_no] for peak in p]

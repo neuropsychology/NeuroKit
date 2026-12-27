@@ -10,7 +10,7 @@ import scipy.signal
 import scipy.stats
 from scipy.ndimage import percentile_filter
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 from ..signal import (
     signal_findpeaks,
     signal_plot,
@@ -577,7 +577,7 @@ def _ecg_findpeaks_khamis(signal, sampling_rate=1000, **kwargs):
     feature = np.abs(diffdata * envelope)
 
     fc = 6
-    k = ((sampling_rate / 2) * 0.0037) / fc
+    k = ((500 / 2) * 0.0037) / fc  # Original: fs / 2, window grows with fs**2; tuned at 500 Hz
     Nh = round(k * sampling_rate)  # Heuristic for Hamming window 3dB point
     b = scipy.signal.windows.hamming(Nh, sym=True)
     # Approx fc Hz low pass
@@ -596,7 +596,7 @@ def _ecg_findpeaks_khamis(signal, sampling_rate=1000, **kwargs):
     HRmin = 1.5  # Hz: 90 BPM  (don't want to go much below this, will miss ectopics otherwise!)
     HRmax = 4.0  # Hz: 240 BPM  (Shouldn't see much above this)
     fc = np.median(2 * np.array([HRmin, fftHRfreq, HRmax]))  # Kills half of second harmonic and all of the rest
-    k = ((sampling_rate / 2) * 0.0037) / fc
+    k = ((500 / 2) * 0.0037) / fc
     Nh = round(k * sampling_rate)  # Heuristic for Hamming window 3dB point
     b = scipy.signal.windows.hamming(Nh, sym=True)
     b = b / np.sum(np.abs(b))
@@ -1567,13 +1567,8 @@ def _ecg_findpeaks_visibilitygraph(
     """
 
     # Try loading ts2vg
-    try:
+    with _optional_import():
         import ts2vg
-    except ImportError as import_error:
-        raise ImportError(
-            "NeuroKit error: ecg_findpeaks(): the 'ts2vg' module is required for"
-            " this method to run. Please install it first (`pip install ts2vg`)."
-        ) from import_error
 
     # Initialize variables
     N = len(signal)  # Signal length
