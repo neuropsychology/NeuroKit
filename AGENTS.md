@@ -11,10 +11,19 @@ to a numerical result changes people's findings.
 - **A human stays in the loop.** Do not open PRs or issues, post comments, or push on your own.
   Prepare the change locally and hand it back. The human reviews every line and writes all PR,
   issue, and comment text in their own words.
+- **Ask, don't summarize.** Before a PR is opened, ask the human what they did themselves (how
+  they found the problem, how they checked the change, what they tested) and how they used AI.
+  They write the "What I did myself" and "AI assistance" sections in their own words; do not
+  draft or paraphrase them. If no human can answer, the submission is fully automated (see below).
 - **Label fully automated submissions.** If you open a PR or issue that no human has reviewed
   line by line, end its title with `[beep boop]` (e.g.
   `[Fix] rsp_rate: handle empty troughs [beep boop]`). These are closed without review.
 - **No AI co-author trailers** (`Co-Authored-By:` etc.) and no bot as commit author.
+- **Use the templates.** PR descriptions follow `.github/PULL_REQUEST_TEMPLATE.md` and issues one
+  of `.github/ISSUE_TEMPLATE/`: keep every heading in its order and write "Not applicable" under
+  any that does not apply rather than removing it. The checklist is always required, and since
+  you are an AI tool, so are "What I did myself" and "AI assistance". `gh pr create --body`
+  skips the template: fill in a copy of it and pass it with `--body-file` instead.
 
 ## Keep changes small
 
@@ -69,7 +78,8 @@ Run pre-commit and the tests for the changed module before handing back. Report 
   `*_plot`. Output names are `<SIGNAL>_<Feature>`.
 - Readable code over clever code. Follow the existing docstring style (bold summary line,
   `.. ipython:: python` examples, References as a bullet list). Errors start with
-  `"NeuroKit error: <function>(): "`. Import optional dependencies inside the function.
+  `"NeuroKit error: <function>(): "`. Import optional dependencies inside the function, within
+  `with _optional_import():` (from `..misc`).
 
 ## Tests
 
@@ -84,5 +94,4 @@ Run pre-commit and the tests for the changed module before handing back. Report 
 ## Changelog
 
 Add an entry to `NEWS.rst` under the top version in the matching subsection ("Compatibility",
-"Changes in Results", "Breaking Changes", "New Features", "Fixes"). New contributors add themselves to
-`AUTHORS.rst`.
+"Changes in Results", "Breaking Changes", "New Features", "Fixes").

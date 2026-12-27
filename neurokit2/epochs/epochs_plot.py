@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 
+from ..misc import _optional_import
 from .epochs_to_df import epochs_to_df
 
 
@@ -63,13 +64,8 @@ def epochs_plot(epochs, legend=True, columns="all", **kwargs):
 
     elif isinstance(epochs, object):
         # Try loading mne
-        try:
+        with _optional_import():
             import mne
-        except ImportError as e:
-            raise ImportError(
-                "NeuroKit error: epochs_plot(): the 'mne' module is required for this function to run. ",
-                "Please install it first (`pip install mne`).",
-            ) from e
 
         if not isinstance(epochs, mne.Epochs):
             raise ValueError(

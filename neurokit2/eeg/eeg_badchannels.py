@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import scipy.stats
 
+from ..misc import _optional_import
 from ..signal import signal_zerocrossings
 from ..stats import hdi, mad, standardize
 
@@ -48,13 +49,8 @@ def eeg_badchannels(eeg, bad_threshold=0.5, distance_threshold=0.99, show=False)
 
     """
     if isinstance(eeg, (pd.DataFrame, np.ndarray)) is False:
-        try:
+        with _optional_import():
             import mne
-        except ImportError as e:
-            raise ImportError(
-                "NeuroKit error: eeg_badchannels(): the 'mne' module is required for this function"
-                " to run. Please install it first (`pip install mne`).",
-            ) from e
         selection = mne.pick_types(eeg.info, eeg=True)
         ch_names = np.array(eeg.ch_names)[selection]
         eeg, _ = eeg[selection]

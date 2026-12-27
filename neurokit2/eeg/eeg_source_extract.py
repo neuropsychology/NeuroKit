@@ -1,5 +1,7 @@
 import pandas as pd
 
+from ..misc import _optional_import
+
 
 def eeg_source_extract(stc, src, segmentation="PALS_B12_Lobes", verbose="WARNING", **kwargs):
     """**Extract the activity from an anatomical source**
@@ -48,13 +50,8 @@ def eeg_source_extract(stc, src, segmentation="PALS_B12_Lobes", verbose="WARNING
 
     """
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: mne_templateMRI(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     # Find labels
     labels = mne.read_labels_from_annot(

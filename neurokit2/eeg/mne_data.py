@@ -1,3 +1,6 @@
+from ..misc import _optional_import
+
+
 def mne_data(what="raw", path=None):
     """**Access MNE Datasets**
 
@@ -27,13 +30,8 @@ def mne_data(what="raw", path=None):
 
     """
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: mne_data(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        )
 
     old_verbosity_level = mne.set_log_level(verbose="WARNING", return_old_level=True)
 
@@ -43,8 +41,8 @@ def mne_data(what="raw", path=None):
             path = str(mne.datasets.sample.data_path())
         except ValueError:
             raise ValueError(
-                "NeuroKit error: the mne sample data folder does not exist. ",
-                "Please specify a path to download the mne datasets.",
+                "NeuroKit error: the mne sample data folder does not exist. "
+                "Please specify a path to download the mne datasets."
             )
 
     # Raw

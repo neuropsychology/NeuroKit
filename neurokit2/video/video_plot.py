@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+from ..misc import _optional_import
 from ..signal import signal_resample
 
 
@@ -95,13 +96,8 @@ def video_plot(video, sampling_rate=30, frames=3, signals=None):
 
 def _video_plot_format(vid, frames=[0], desired_length=1000):
     # Try loading cv2
-    try:
+    with _optional_import():
         import cv2
-    except ImportError:
-        raise ImportError(
-            "The 'cv2' module is required for this function to run. ",
-            "Please install it first (`pip install opencv-python`).",
-        )
 
     # (frames, height, width, RGB channels) for cv2
     vid = vid.swapaxes(3, 1).swapaxes(2, 1)

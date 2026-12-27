@@ -1,5 +1,7 @@
 import os
 
+from ..misc import _optional_import
+
 
 def mne_templateMRI(verbose="WARNING"):
     """**Return Path of MRI Template**
@@ -25,13 +27,8 @@ def mne_templateMRI(verbose="WARNING"):
 
     """
     # Try loading mne (requires also the 'pooch' package)
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: mne_templateMRI(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     # Download fsaverage files
     fs_dir = mne.datasets.fetch_fsaverage(verbose=verbose)

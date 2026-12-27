@@ -54,6 +54,15 @@ def test_hrv_time_preserves_timestamps_in_window_metrics():
     assert result["HRV_SDNNI1"].iloc[0] == pytest.approx(0.0)
     assert result["HRV_SDNNI2"].iloc[0] == pytest.approx(0.0)
 
+    rri = np.tile([750.0, 850.0], 75)
+    rri_time = np.cumsum(rri / 1000)
+    rri_time[70:] += 70
+
+    result = nk.hrv_time({"RRI": rri, "RRI_Time": rri_time})
+
+    assert np.isnan(result["HRV_SDANN1"].iloc[0])
+    assert np.isnan(result["HRV_SDNNI1"].iloc[0])
+
 
 def test_hrv_time_contiguous_timestamps_preserve_window_metrics():
     rri = np.repeat([750.0, 1000.0, 1250.0], 120)
