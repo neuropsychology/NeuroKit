@@ -875,13 +875,12 @@ Fixes
 * ``complexity_coarsegraining()`` accepts lists (a list was returned unchanged at ``scale=1``) and
   numpy integers as ``scale``; its docstring describes the time-shift series, and its benchmarking
   example uses ``method="rolling"`` (it passed a ``rolling=True`` argument that does not exist).
-* ``signal_psd(method="burg")`` is 70 to 180 times faster (vectorised prediction-error and
-  Levinson-Durbin updates instead of Python loops over every sample) and avoids a
-  ``ZeroDivisionError`` in corrected AIC/KIC/FPE order selection on short series. ``signal_psd()``
-  also avoids ``0 / 0`` on constant signals with ``normalize=True`` and raises a ``ValueError`` on
-  unknown ``method`` names. ``signal_power(continuous=True)`` is over 1,000 times faster
-  (constructing the DataFrame directly from the band columns instead of transposing an *N*-column
-  ``from_dict(orient="index")`` table).
+* ``signal_psd(method="burg")`` is about 9 times faster for 2,000 samples and 50 times faster for
+  20,000 samples, and avoids a ``ZeroDivisionError`` in corrected AIC/KIC/FPE order selection on
+  short series.
+* ``signal_psd(normalize=True)`` no longer returns ``NaN`` for constant signals, and an unknown
+  ``method`` raises a ``ValueError``.
+* ``signal_power(continuous=True)`` is about 4 times faster for 60,000 samples.
 * ``entropy_shannon()``, ``entropy_renyi()``, ``entropy_tsallis()`` and
   ``entropy_cumulativeresidual()`` accept numpy integers as ``symbolize`` (e.g., ``np.int64(3)``
   for 3 bins), which raised an ``UnboundLocalError``. The docstring of ``entropy_shannon()`` names
