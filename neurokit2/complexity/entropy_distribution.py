@@ -2,12 +2,10 @@ from warnings import warn
 
 import numpy as np
 import pandas as pd
-import scipy.spatial
-import scipy.stats
 
 from ..misc import NeuroKitWarning
 from .entropy_shannon import entropy_shannon
-from .utils_complexity_embedding import complexity_embedding
+from .utils_complexity_embedding import _embedding_chebyshev_range, _embedding_distances, complexity_embedding
 
 
 def entropy_distribution(signal=None, delay=1, dimension=3, bins="Sturges", base=2):
@@ -105,10 +103,8 @@ def entropy_distribution(signal=None, delay=1, dimension=3, bins="Sturges", base
 
     # Chebyshev distances between all the pairs of vectors (i < j). The distance matrix D is
     # symmetrical, so only its upper triangular part (without the diagonal of self-distances) is
-    # needed for the estimation of the ePDF. (The missing values are checked beforehand, as
-    # pdist() leaves them out of the Chebyshev distance.)
-    d = scipy.spatial.distance.pdist(embedded, metric="chebyshev")
-    n_d = len(d)
+    # needed for the estimation of the ePDF.
+    n_d = len(embedded) * (len(embedded) - 1) // 2
 
     if n_d < 2 or np.any(~np.isfinite(embedded)):
         warn(
@@ -118,8 +114,10 @@ def entropy_distribution(signal=None, delay=1, dimension=3, bins="Sturges", base
         )
         return np.nan, info
 
+    d_min, d_max = _embedding_chebyshev_range(embedded)
+
     # All the distances are the same (e.g., constant signal): they fall into one bin
-    if np.all(d == d[0]):
+    if d_min == d_max:
         return 0.0, info
 
     # Number of bins
@@ -134,14 +132,21 @@ def entropy_distribution(signal=None, delay=1, dimension=3, bins="Sturges", base
         else:  # Doane
             sigma = np.sqrt(6 * (n_d - 2) / ((n_d + 1) * (n_d + 3)))
             # (with 2 distances, sigma is 0 and so is the skewness)
-            skewness = abs(scipy.stats.skew(d) / sigma) if n_d > 2 else 0
+            mean = sum(d.sum() for d in _embedding_distances(embedded, metric="chebyshev")) / n_d
+            m2, m3 = 0.0, 0.0
+            for d in _embedding_distances(embedded, metric="chebyshev"):
+                m2, m3 = m2 + np.sum((d - mean) ** 2), m3 + np.sum((d - mean) ** 3)
+            m2, m3 = m2 / n_d, m3 / n_d
+            skewness = abs(m3 / m2**1.5 / sigma) if n_d > 2 else 0
             n_bins = np.ceil(1 + np.log2(n_d) + np.log2(1 + skewness))
     else:
         n_bins = bins
     n_bins = int(n_bins)
 
     # Get probability
-    freq, _ = np.histogram(d, n_bins)
+    freq = 0
+    for d in _embedding_distances(embedded, metric="chebyshev"):
+        freq = freq + np.histogram(d, n_bins, range=(d_min, d_max))[0]
     freq = freq / freq.sum()
 
     # Compute Shannon Entropy

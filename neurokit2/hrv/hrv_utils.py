@@ -79,9 +79,9 @@ def _hrv_sanitize_dict_or_df(peaks, sampling_rate=None):
 
     if len(cols) == 0:
         raise NameError(
-            "NeuroKit error: hrv(): Wrong input, ",
-            "we couldn't extract R-peak indices. ",
-            "You need to provide a list of R-peak indices.",
+            "NeuroKit error: hrv(): Wrong input, "
+            "we couldn't extract R-peak indices. "
+            "You need to provide a list of R-peak indices."
         )
 
     peaks = _hrv_sanitize_peaks(peaks[cols[0]])

@@ -3,6 +3,8 @@ import matplotlib.gridspec
 import matplotlib.pyplot as plt
 import numpy as np
 
+from ..misc import _optional_import
+
 
 def microstates_plot(microstates, segmentation=None, gfp=None, info=None, epoch=None):
     """**Visualize Microstates**
@@ -52,13 +54,8 @@ def microstates_plot(microstates, segmentation=None, gfp=None, info=None, epoch=
 
     """
 
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "The 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     # Try retrieving info
     if isinstance(microstates, dict):

@@ -1,6 +1,6 @@
 import numpy as np
 
-from ..misc import find_closest
+from ..misc import _optional_import, find_closest
 
 
 def video_skin(face, show=False):
@@ -41,13 +41,8 @@ def video_skin(face, show=False):
 
     """
     # Try loading cv2
-    try:
+    with _optional_import():
         import cv2
-    except ImportError:
-        raise ImportError(
-            "The 'cv2' module is required for this function to run. ",
-            "Please install it first (`pip install opencv-python`).",
-        )
 
     img = face.swapaxes(0, 1).swapaxes(1, 2)
 

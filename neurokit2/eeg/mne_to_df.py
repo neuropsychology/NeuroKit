@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
 
+from ..misc import _optional_import
+
 
 def mne_to_df(eeg):
     """**Conversion from MNE to dataframes**
@@ -112,13 +114,8 @@ def mne_to_dict(eeg):
 # =============================================================================
 def _mne_convert(eeg, to_what="df"):
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: eeg_add_channel(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     old_verbosity_level = mne.set_log_level(verbose="WARNING", return_old_level=True)
 
