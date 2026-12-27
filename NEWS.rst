@@ -9,12 +9,32 @@ Compatibility
 * Python 3.15 is now supported, and Python 3.10 (end of life) is no longer supported.
 * ``matplotlib>=3.10`` is now required.
 * ``setuptools`` is now only installed with the ``full`` extra, removing its ``<82`` pin.
+* ``astropy`` is now installed with the ``full`` extra.
 
 Changes in Results
 ++++++++++++++++++
 
+* ``emg_activation()`` now treats ``duration_min`` as seconds, as documented, instead of samples. The
+  default (50 ms) is unchanged.
+* ``emg_activation()`` no longer drops activity after a pause shorter than ``duration_min``. The
+  pause now counts as part of the activation.
+* ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
+  ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
+* ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.
+* ``signal_psd(method="fft")`` now uses ``scipy.signal.periodogram()``, returning a power density.
+* ``signal_psd(sampling_rate=None)`` now uses the correct default ``min_frequency``.
+* ``signal_psd()`` no longer drops its lowest frequency for some signal lengths due to rounding.
+* ``hrv_time()``: ``HRV_SDANN`` and ``HRV_SDNNI`` are now ``NaN`` when gaps in ``RRI_Time`` leave
+  fewer than 3 windows with data, and no longer warn about empty windows.
+* ``ppg_findpeaks(method="charlton")`` now places peaks and onsets correctly at higher sampling rates
+  (#1275, #1280).
+* ``ecg_findpeaks(method="khamis2016")`` (and ``ecg_quality(method="ho2025")``) no longer misses beats
+  or drifts toward the T wave above 500 Hz: its smoothing windows grew with fs^2. Unchanged at 500 Hz.
 * ``signal_smooth()`` now smooths integer signals in floating point, preserving fractional
   values that were previously truncated to integers by the convolution filters.
+* ``signal_fixpeaks(method="Kubios")`` now follows the decision algorithm of Lipponen & Tarvainen
+  (2019) more closely, and ``method="neurokit"`` no longer drops valid peaks at gaps or when there
+  are only a few peaks (#1218, #1267).
 * ``fit_error()`` and ``fit_r2()`` now use the total sum of squares to compute R² as
   ``1 - SSE / SST`` and use that value for adjusted R². A perfect fit now returns 1.
 * ``hrv_time()`` now fits TINN across all left and right triangle endpoints and
@@ -38,6 +58,11 @@ Changes in Results
   patterns were joined into a string of their indices, so patterns 10 and above were written with
   two digits and parsed as two symbols, which inflated the count and the sequence length used for
   the normalization. Binary LZC (the default) is unchanged.
+* ``complexity_lempelziv()`` with a ``symbolize`` method that gives more than two symbols (e.g.,
+  ``symbolize=3`` or ``"mep"``) is now normalized by n / log_a(n), with *a* the number of possible
+  symbols (the number of bins), as in Kaspar & Schuster (1987), instead of n / log2(n), which gave
+  values well above 1 for random signals (2.17 for white noise in 8 bins). The binarizations (the
+  default) and PLZC are unchanged.
 * ``complexity_delay()`` with the autocorrelation methods (``"theiler1990"``, ``"casdagli1991"``,
   ``"rosenstein1993"``) returned the delay plus one: the autocorrelation at lag 0 was labelled as
   delay 1. They now return the first lag at which the autocorrelation is at or below the
@@ -643,8 +668,8 @@ New Features
   counted as true neighbours); for ``"afnn"``, they are skipped instead of turning the whole
   estimate into NaN. Both methods return NaN with a warning,
   instead of raising, when no dimension can be evaluated.
-* ``fractal_correlation()`` gains a ``theiler`` argument (Theiler window): pairs of points closer
-  than that number of samples in time are left out of the correlation sum, which removes the bias
+* ``fractal_correlation()`` gains a ``theiler`` argument (Theiler window): pairs of points at most
+  that number of samples apart in time are left out of the correlation sum, which removes the bias
   of the autocorrelation of oversampled signals (e.g., EEG) at small radii. Defaults to 0 (all
   pairs), so results are unchanged.
 * ``fractal_tmf()`` gains a ``random_state`` argument (for reproducible surrogates), and returns the
@@ -685,10 +710,27 @@ New Features
   the previous ones, corrected for the patterns found only once, a standard regularity index for
   short cardiovascular series. It also returns the normalized CCE and the regularity index
   (Porta et al., 2001).
+* ``complexity_lempelziv()`` (and ``entropy_multiscale(method="LZC")``) gains a ``normalize``
+  argument: ``"asymptotic"`` (n / log_a(n), the default, unchanged), ``"random"`` (the average
+  number of words of random sequences of the same length and number of symbols, as in Lionel
+  Barnett's fLZc library, whose LZ76 count is identical: ``symbolize="median",
+  normalize="random"`` reproduces it), ``"shuffle"`` (shuffled copies of the signal, as in
+  Schartner et al., 2015) or ``None`` (the number of words). The asymptotic bound is only reached
+  for very long sequences (random binary sequences give 1.19 for 100 symbols, 1.07 for 1,000 and
+  1.03 for 10,000), so the MSLZC of white noise rises with the scale as coarse-graining shortens
+  the signal (1.03 to 1.15 from scale 1 to 20 for 5,000 samples); with ``"random"``, it stays
+  at 1. For PLZC, only ``"shuffle"`` gives 1 for white noise, whose successive ordinal patterns
+  are not independent. ``info`` also returns the number of possible symbols (``"Alphabet"``),
+  and the docstring now describes LZC's use in consciousness science (PCI, anaesthesia, sleep
+  and psychedelics) and fLZc.
 
 Fixes
 +++++++++++++
 
+* Error messages split over several lines are now displayed as one sentence.
+* ``ecg_invert()`` is simplified and no longer allocates samples × window floats (~8 GB for 8 min at 1000 Hz).
+* ``signal_filter()`` warns about a sampling rate below the Nyquist rate instead of raising a ``TypeError``
+  when only ``lowcut`` is given, and the warning gives the correct rate for band-stop filters.
 * ``nk.data("eeg_1min_200hz")`` works again with recent versions of MNE. The dataset is now stored
   as a FIF file instead of a pickled MNE object, which broke with MNE updates.
 * The time axis of the plotting functions no longer stretches the signal by one sample.
@@ -729,20 +771,26 @@ Fixes
   longer converts the returned scores to percentages in place, and the plots show the 1% and 2%
   targets; ``show=True`` works with the ``"makowski"`` method; the docstring now lists all the
   methods and which ones use ``delay`` and ``dimension``.
-* ``complexity_lempelziv()`` is about 10 times faster, no longer fails on a one-sample signal, and
+* ``complexity_lempelziv()`` is 20 to 40 times faster on irregular signals (2 to 3 times on
+  regular ones, e.g. periodic), no longer fails on a one-sample signal, and
   with ``permutation=True`` its ``info`` keeps the ``"Permutation"``, ``"Dimension"`` and
   ``"Delay"`` entries (they were overwritten by those of ``complexity_ordinalpatterns()``).
+* ``entropy_fuzzy()`` (and ``complexity_fuzzyen()``, ``complexity_fuzzyapen()`` and
+  ``entropy_multiscale(fuzzy=True)``) no longer builds the full similarity matrix: each pair is
+  computed once, in blocks of rows. For 20,000 RR intervals, it needs about 30 MB instead of
+  9.6 GB and takes under a second instead of over 30 s. Results are unchanged (#1283).
 * ``fractal_katz()``'s docstring now describes the version computed (absolute differences between
   successive values, ignoring time) and no longer claims a 1-1.5 range: KFD is not bounded by 2 and
   grows with the length of the signal for noise.
 * ``eog_findpeaks()`` and ``eog_clean()`` now identify the correct function in missing-MNE errors,
   rather than reporting ``signal_filter()``. ``eog_process()`` documents its default blink detector's
   optional MNE dependency and the ``method="neurokit"`` alternative (#1241).
-* ``fractal_correlation()`` is about 3 times faster and uses half the memory: the distances are
-  computed once per pair (``scipy.spatial.distance.pdist()``) and the correlation sums of all the
-  radii are counted in one pass. The radii are returned sorted. Results are unchanged, except with
-  ``radius="Corr_Dim"`` for signals with exactly repeated points, whose smallest nonzero distance
-  (which sets the radii) was rounding noise.
+* ``fractal_correlation()`` is about 3 times faster and uses much less memory. The radii are
+  returned sorted. Results are unchanged, except with ``radius="Corr_Dim"`` for signals with
+  exactly repeated points, whose smallest nonzero distance was rounding noise.
+* ``entropy_kolmogorov()``, ``entropy_distribution()``, ``complexity_tolerance(method="bin")`` and
+  ``complexity_delay(method="kim1999")`` use much less memory on long signals.
+* ``complexity_delay(method="kim1999")`` is about 30% faster.
 * ``fractal_correlation()``'s docstring now cites Grassberger & Procaccia (1983) and Theiler
   (1986), and notes that the default radii can reach beyond the scaling region of an attractor.
 * ``fractal_dfa()`` is 5 to 15 times faster for the same scales (e.g., 0.2 s instead of 2.7 s for

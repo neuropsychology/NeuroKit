@@ -107,8 +107,7 @@ def eeg_rereference_array(eeg, reference="average", robust=False):
             eeg = eeg - np.median(eeg, axis=0, keepdims=True)
     else:
         raise ValueError(
-            "NeuroKit error: eeg_rereference(): Only 'average' rereferencing",
-            " is supported for data arrays for now.",
+            "NeuroKit error: eeg_rereference(): Only 'average' rereferencing is supported for data arrays for now."
         )
 
     return eeg
@@ -122,10 +121,7 @@ def eeg_rereference_mne(eeg, reference="average", robust=False, **kwargs):
         # restore this feature.
         # > eeg._data = eeg_rereference_array(eeg._data, reference=reference, robust=robust)
         # > eeg.info["custom_ref_applied"] = True
-        raise ValueError(
-            "NeuroKit error: eeg_rereference(): 'robust=True' currently not supported for MNE",
-            " objects.",
-        )
+        raise ValueError("NeuroKit error: eeg_rereference(): 'robust=True' currently not supported for MNE objects.")
     elif reference in ["lap", "csd"]:
         try:
             import mne

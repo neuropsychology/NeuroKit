@@ -2,11 +2,10 @@ from warnings import warn
 
 import numpy as np
 import pandas as pd
-import scipy.spatial
 
 from ..misc import NeuroKitWarning
 from .optim_complexity_tolerance import complexity_tolerance
-from .utils_complexity_embedding import complexity_embedding
+from .utils_complexity_embedding import _embedding_distances, complexity_embedding
 
 
 def entropy_kolmogorov(signal=None, delay=1, dimension=3, tolerance="sd"):
@@ -118,4 +117,5 @@ def _correlation_integral(signal, delay=3, dimension=2, tolerance=0.2):
 
     # Correlation integral: proportion of the pairs of vectors (i < j) closer than the tolerance
     # (the identical vectors, at a distance of 0, included)
-    return np.mean(scipy.spatial.distance.pdist(embedded, "euclidean") < tolerance)
+    n_close = sum(np.count_nonzero(dist < tolerance) for dist in _embedding_distances(embedded))
+    return n_close / (len(embedded) * (len(embedded) - 1) // 2)

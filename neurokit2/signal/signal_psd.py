@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import scipy.signal
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 
 
 def signal_psd(
@@ -68,8 +68,8 @@ def signal_psd(
         The timestamps corresponding to each sample in the signal, in seconds
         (for ``"lombscargle"`` method). Defaults to None.
     **kwargs : optional
-        Keyword arguments to be passed to :func:`.scipy.signal.welch` or :func:`.np.fft.rfft` (when
-        method is 'fft', such as `n`, which determines the number of windows).
+        Keyword arguments to be passed to :func:`.scipy.signal.welch`, or ``n`` (the length of the FFT)
+        when method is ``"fft"``.
 
     See Also
     --------
@@ -89,7 +89,7 @@ def signal_psd(
 
       signal = nk.signal_simulate(duration=2, frequency=[5, 6, 50, 52, 80], noise=0.5)
 
-      # FFT method (based on numpy)
+      # FFT method (based on scipy)
       @savefig p_signal_psd1.png scale=100%
       psd_multitapers = nk.signal_psd(signal, method="fft", show=True)
       @suppress
@@ -143,9 +143,11 @@ def signal_psd(
     if isinstance(min_frequency, str):
         if sampling_rate is None:
             # This is to compute min_frequency if both min_frequency and sampling_rate are not provided (#800)
-            min_frequency = (2 * np.median(np.diff(t))) / (N / 2)  # for high frequency resolution
+            min_frequency = (2 / np.median(np.diff(t))) / (N / 2)  # for high frequency resolution
         else:
             min_frequency = (2 * sampling_rate) / (N / 2)  # for high frequency resolution
+        # Avoid excluding this exact frequency due to rounding
+        min_frequency *= 1 - 1e-9
 
     # MNE
     if method in ["multitaper", "multitapers", "mne"]:
@@ -243,9 +245,7 @@ def signal_psd(
 
 
 def _signal_psd_fft(signal, sampling_rate=1000, n=None):
-    # Power-spectrum density (PSD)
-    power = np.abs(np.fft.rfft(signal, n=n)) ** 2
-    frequency = np.linspace(0, sampling_rate / 2, len(power))
+    frequency, power = scipy.signal.periodogram(signal, fs=sampling_rate, nfft=n, detrend=False)
     return frequency, power
 
 
@@ -255,14 +255,8 @@ def _signal_psd_fft(signal, sampling_rate=1000, n=None):
 
 
 def _signal_psd_multitaper(signal, sampling_rate=1000, min_frequency=0, max_frequency=np.inf):
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: signal_psd(): the 'mne'",
-            " module is required for the 'mne' method to run.",
-            " Please install it first (`pip install mne`).",
-        ) from e
 
     power, frequency = mne.time_frequency.psd_array_multitaper(
         signal,
@@ -309,29 +303,25 @@ def _signal_psd_welch(signal, sampling_rate=1000, nperseg=None, window_type="han
 
 
 def _signal_psd_lomb(signal, sampling_rate=1000, min_frequency=0, max_frequency=np.inf, t=None):
-    try:
+    with _optional_import():
         import astropy.timeseries
 
-        if t is None:
-            if max_frequency == np.inf:
-                max_frequency = sampling_rate / 2  # sanitize highest frequency
-            t = np.arange(len(signal)) / sampling_rate
-            frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
-                minimum_frequency=min_frequency, maximum_frequency=max_frequency
-            )
-        else:
-            # determine maximum frequency with astropy defaults for unevenly spaced data
-            # https://docs.astropy.org/en/stable/api/astropy.timeseries.LombScargle.html#astropy.timeseries.LombScargle.autopower
-            frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
-                minimum_frequency=min_frequency
-            )
-
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: signal_psd(): the 'astropy'",
-            " module is required for the 'lomb' method to run.",
-            " Please install it first (`pip install astropy`).",
-        ) from e
+    if t is None:
+        if max_frequency == np.inf:
+            max_frequency = sampling_rate / 2  # sanitize highest frequency
+        t = np.arange(len(signal)) / sampling_rate
+        frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
+            minimum_frequency=min_frequency, maximum_frequency=max_frequency
+        )
+    else:
+        # determine maximum frequency with astropy defaults for unevenly spaced data
+        # https://docs.astropy.org/en/stable/api/astropy.timeseries.LombScargle.html#astropy.timeseries.LombScargle.autopower
+        frequency, power = astropy.timeseries.LombScargle(t, signal, normalization="psd").autopower(
+            minimum_frequency=min_frequency
+        )
+    # Astropy returns |FFT|^2 / N (VanderPlas, 2018, Eq. 58): multiply by 2 * dt to get a one-sided density
+    # (Campante, 2017, Eq. 7, arXiv:1711.01959). With uneven sampling, dt is approximated by the mean interval
+    power = power * 2 * np.mean(np.diff(t))
 
     return frequency, power
 
@@ -352,13 +342,8 @@ def _signal_psd_burg(
 ):
     nfft = int(nperseg * 2)
     ar, rho, _ = _signal_arma_burg(signal, order=order, criteria=criteria, corrected=corrected)
-    psd = _signal_psd_from_arma(ar=ar, rho=rho, sampling_rate=sampling_rate, nfft=nfft, side=side)
-
-    # signal is real, not complex
-    if nfft % 2 == 0:
-        power = psd[0 : int(nfft / 2 + 1)] * 2
-    else:
-        power = psd[0 : int((nfft + 1) / 2)] * 2
+    # Already one-sided (negative frequencies added by doubling; Campante, 2017, Eq. 7, arXiv:1711.01959)
+    power = _signal_psd_from_arma(ar=ar, rho=rho, sampling_rate=sampling_rate, nfft=nfft, side=side)
 
     # angular frequencies, w
     # for one-sided psd, w spans [0, pi]

@@ -129,8 +129,8 @@ def _eda_peaks_getfeatures(info, eda_phasic, sampling_rate=1000, recovery_percen
 
     if len(onsets) != len(peaks):
         raise ValueError(
-            "NeuroKit error: eda_peaks(): Peaks and onsets don't ",
-            "match, so cannot get amplitude safely. Check why using `find_peaks()`.",
+            "NeuroKit error: eda_peaks(): Peaks and onsets don't "
+            "match, so cannot get amplitude safely. Check why using `find_peaks()`."
         )
 
     # Amplitude and Rise Time -------------------------------------------------

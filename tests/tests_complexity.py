@@ -6,6 +6,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+import sklearn.metrics
 import sklearn.neighbors
 from pyentrp import entropy as pyentrp
 
@@ -89,11 +90,23 @@ def test_fractal_correlation_radius_list():
     assert np.isclose(nk.fractal_correlation(signal, radius=list(info["Radius"]))[0], expected)
 
 
+def test_embedding_distances_blocks():
+    import scipy.spatial
+
+    from neurokit2.complexity.utils_complexity_embedding import _embedding_distances
+
+    # More than one block: the same distances as pdist, each pair once
+    emb = nk.complexity_embedding(np.random.default_rng(0).normal(size=2102), dimension=3)
+    for metric in ["euclidean", "chebyshev"]:
+        dist = np.concatenate(list(_embedding_distances(emb, metric=metric)))
+        assert np.array_equal(np.sort(dist), np.sort(scipy.spatial.distance.pdist(emb, metric=metric)))
+
+
 def test_fractal_correlation_theiler():
     import scipy.spatial
 
     def cd_reference(x, delay, dimension, radius, theiler=0):
-        # Grassberger & Procaccia (1983), leaving out the pairs closer than `theiler` samples in
+        # Grassberger & Procaccia (1983), leaving out the pairs at most `theiler` samples apart in
         # time (Theiler, 1986)
         emb = nk.complexity_embedding(x, delay=delay, dimension=dimension)
         d = scipy.spatial.distance.pdist(emb)
@@ -104,7 +117,7 @@ def test_fractal_correlation_theiler():
 
     # Smoothed noise (oversampled, as EEG)
     rng = np.random.default_rng(42)
-    x = np.convolve(rng.normal(size=1009), np.ones(10) / 10, mode="valid")
+    x = np.convolve(rng.normal(size=3009), np.ones(10) / 10, mode="valid")
     cd, info = nk.fractal_correlation(x, delay=7, dimension=3, radius=16)
     assert np.allclose(cd, cd_reference(x, 7, 3, info["Radius"]))
     for theiler in [7, 28]:
@@ -123,6 +136,47 @@ def test_expspace_range():
         assert np.allclose(nk.expspace(0, 1, 3, out=float, base=base)[[0, -1]], [0, 1])
         # Spaced evenly on a log scale, whatever the units
         assert np.allclose(nk.expspace(1e-3, 1e-1, 3, out=float, base=base), [1e-3, 1e-2, 1e-1])
+
+
+def _dense_fuzzy_phi(signal, dimension, tolerance, trim, distance="chebyshev"):
+    """Reference fuzzy phi from the full similarity matrix."""
+    embedded = nk.complexity_embedding(signal, delay=1, dimension=dimension)
+    if trim:
+        embedded = embedded[:-1]
+    embedded = embedded - embedded.mean(axis=1, keepdims=True)
+    dist = sklearn.metrics.DistanceMetric.get_metric(distance).pairwise(embedded)
+    count = np.exp(-dist / tolerance).sum(axis=0)
+    return np.mean((count - 1) / (len(embedded) - 1))
+
+
+def test_entropy_fuzzy_matches_dense_similarity():
+    # Fuzzy memberships are accumulated block-wise from the upper triangle of
+    # the distance matrix. A signal long enough to span several blocks must
+    # still match the direct dense computation.
+    signal = np.random.default_rng(42).normal(size=3000)
+    tolerance = 0.2 * np.std(signal, ddof=1)
+    expected = -np.log(_dense_fuzzy_phi(signal, 3, tolerance, trim=False) / _dense_fuzzy_phi(signal, 2, tolerance, trim=True))
+    assert np.allclose(nk.entropy_fuzzy(signal, dimension=2, tolerance=tolerance)[0], expected, atol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "distance",
+    ["euclidean", "l2", "manhattan", "l1", "cityblock", "chebyshev", "infinity", "minkowski", "p"],
+)
+def test_entropy_fuzzy_metric_names(distance):
+    # cdist uses different names for some metrics; every name accepted by the
+    # public API must still match the dense sklearn reference.
+    signal = np.random.default_rng(42).normal(size=300)
+    tolerance = 0.2 * np.std(signal, ddof=1)
+    expected = -np.log(
+        _dense_fuzzy_phi(signal, 3, tolerance, trim=False, distance=distance)
+        / _dense_fuzzy_phi(signal, 2, tolerance, trim=True, distance=distance)
+    )
+    assert np.allclose(
+        nk.entropy_fuzzy(signal, dimension=2, tolerance=tolerance, distance=distance)[0],
+        expected,
+        atol=1e-12,
+    )
 
 
 def test_fractal_dfa_scale_invariance():
@@ -818,6 +872,10 @@ def test_complexity_lempelziv_count():
         symbols = (rng.random(length) < 0.5).astype(int)
         assert _complexity_lempelziv_count(symbols) == (lz76_words(symbols), length)
 
+    # Regular sequences (long copies) and larger alphabets
+    for symbols in [[0] * 60, [0, 1] * 30, [0, 1, 1, 0, 1] * 12, [1] + [0] * 59, rng.integers(0, 6, 150)]:
+        assert _complexity_lempelziv_count(np.array(symbols)) == (lz76_words(symbols), len(symbols))
+
     # Permutation LZC with more than 10 possible patterns (dimension >= 4)
     signal = nk.signal_simulate(duration=4, sampling_rate=250, frequency=[5, 10], noise=0.5, random_state=42)
     for dimension in [3, 4, 5]:
@@ -828,6 +886,56 @@ def test_complexity_lempelziv_count():
 
     # One sample
     assert nk.complexity_lempelziv([1.0])[0] == 0
+
+
+def test_complexity_lempelziv_normalize():
+    # Test sequence of fLZc (Barnett), whose LZ76 count is 9
+    sequence = [int(s) for s in "000101000101111010001010100010101000000010000010"]
+    assert nk.complexity_lempelziv(sequence, symbolize=None, normalize=None)[0] == 9
+
+    rng = np.random.default_rng(42)
+    signal = rng.normal(size=2000)
+
+    # Asymptotic normalization (default): c / (n / log_a(n)), with a the number of possible symbols
+    for symbolize, alphabet in [("mean", 2), ("median", 2), ("C", 2), (4, 4), ("mep", 3)]:
+        lzc, info = nk.complexity_lempelziv(signal, symbolize=symbolize)
+        n = 1999 if symbolize == "C" else 2000
+        assert info["Alphabet"] == alphabet
+        assert np.isclose(lzc, info["Complexity_Kolmogorov"] * np.log(n) / (np.log(alphabet) * n))
+    _, info = nk.complexity_lempelziv(signal, dimension=4, permutation=True)
+    assert info["Alphabet"] == 24
+    # Raw count, and the booleans of antropy's API
+    lzc, info = nk.complexity_lempelziv(signal, normalize=None)
+    assert lzc == info["Complexity_Kolmogorov"] == nk.complexity_lempelziv(signal, normalize=False)[0]
+    assert nk.complexity_lempelziv(signal, normalize=True)[0] == nk.complexity_lempelziv(signal)[0]
+    with pytest.raises(ValueError):
+        nk.complexity_lempelziv(signal, normalize="maximum")
+
+    # Random sequences: white noise binarized at the median gives 1 on average (fLZc), whereas the
+    # asymptotic normalization overestimates it for short sequences; the reference is reproducible
+    noises = rng.normal(size=(20, 200))
+    lzc = [nk.complexity_lempelziv(x, symbolize="median", normalize="random")[0] for x in noises]
+    assert abs(np.mean(lzc) - 1) < 0.02
+    assert np.mean([nk.complexity_lempelziv(x, symbolize="median")[0] for x in noises]) > 1.1
+    _, info = nk.complexity_lempelziv(signal, symbolize="median", normalize="random")
+    assert nk.complexity_lempelziv(signal, symbolize="median", normalize="random")[1] == info
+    periodic = np.sin(np.linspace(0, 40 * np.pi, 2000))
+    assert nk.complexity_lempelziv(periodic, normalize="random")[0] < 0.2
+    # ... at every scale of MSLZC
+    _, info = nk.entropy_multiscale(
+        rng.normal(size=10000), method="LZC", scale=[1, 10], symbolize="median", normalize="random"
+    )
+    assert np.all(np.abs(info["Value"] - 1) < 0.05)
+
+    # Shuffled copies: 1 for white noise, even with unbalanced symbols (mean of a skewed signal) and
+    # for PLZC (whose ordinal patterns are not independent)
+    skewed = np.exp(signal)
+    lzc, info = nk.complexity_lempelziv(skewed, normalize="shuffle", random_state=3)
+    assert abs(lzc - 1) < 0.05 and nk.complexity_lempelziv(skewed, normalize="random")[0] < 0.95
+    assert nk.complexity_lempelziv(skewed, normalize="shuffle", random_state=3)[1] == info
+    plzc = nk.complexity_lempelziv(signal, dimension=4, permutation=True, normalize="shuffle", random_state=3)[0]
+    assert abs(plzc - 1) < 0.05
+    assert nk.complexity_lempelziv(signal, dimension=4, permutation=True)[0] < 0.75
 
 
 def test_fractal_petrosian():
@@ -2309,6 +2417,8 @@ def test_entropy_spectral():
     # the log of the number of frequency bins
     spen, info = nk.entropy_spectral(x, method="fft", sampling_rate=100, min_frequency=1)
     power = np.abs(np.fft.rfft(x - np.mean(x))) ** 2
+    # The Nyquist frequency is not doubled in a one-sided spectrum
+    power[-1] /= 2
     power = power[np.fft.rfftfreq(len(x), 1 / 100) >= 1]
     p = power / np.sum(power)
     assert np.isclose(spen, -np.sum(p * np.log2(p)) / np.log2(len(p)))

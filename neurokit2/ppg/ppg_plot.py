@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from ..misc import NeuroKitWarning
+from ..misc import NeuroKitWarning, _optional_import
 from ..signal.signal_rate import _signal_rate_plot
 from .ppg_peaks import _ppg_peaks_plot
 from .ppg_segment import ppg_segment
@@ -114,16 +114,9 @@ def ppg_plot(ppg_signals, info=None, static=True):
         )
 
     else:
-        try:
+        with _optional_import():
             import plotly.graph_objects as go
             from plotly.subplots import make_subplots
-
-        except ImportError as e:
-            raise ImportError(
-                "NeuroKit error: ppg_plot(): the 'plotly'",
-                " module is required when 'static' is False.",
-                " Please install it first (`pip install plotly`).",
-            ) from e
 
         # X-axis
         x_axis = np.arange(len(ppg_signals)) / info["sampling_rate"]
