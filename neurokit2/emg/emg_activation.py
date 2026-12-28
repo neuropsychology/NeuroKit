@@ -149,7 +149,9 @@ def emg_activation(
             emg_amplitude = as_vector(emg_cleaned)
 
     if duration_min == "default":
-        duration_min = int(0.05 * sampling_rate)
+        duration_min = 0.05
+    # Convert seconds to samples (round() avoids 0.29 * 100 = 28.999...)
+    duration_min = int(round(duration_min * sampling_rate, 9))
 
     # Find offsets and onsets.
     method = method.lower()  # remove capitalised letters
@@ -267,16 +269,14 @@ def _emg_activation_pelt(emg_cleaned, threshold="default", duration_min=0.05, **
     changepoints = signal_changepoints(emg_cleaned, change="var", show=False, **kwargs)
 
     # Add first point
-    if changepoints[0] != 0:
-        changepoints = np.append(0, changepoints)
+    changepoints = np.append(0, changepoints)
 
     # Sanitize
     lengths = np.append(0, np.diff(changepoints))
     changepoints = changepoints[1:][lengths[1:] > duration_min]
 
     # reèAdd first point
-    if changepoints[0] != 0:
-        changepoints = np.append(0, changepoints)
+    changepoints = np.append(0, changepoints)
 
     binary = np.full(len(emg_cleaned), np.nan)
     binary[changepoints[0::2]] = 0
@@ -285,7 +285,7 @@ def _emg_activation_pelt(emg_cleaned, threshold="default", duration_min=0.05, **
     activity = pd.Series(binary).ffill().values
 
     # Label as 1 to parts that have the larger SD (likely to be activations)
-    if emg_cleaned[activity == 1].std() > emg_cleaned[activity == 0].std():
+    if emg_cleaned[activity == 1].std() < emg_cleaned[activity == 0].std():
         activity = np.abs(activity - 1)
 
     # Ensure activity is writable
@@ -391,6 +391,15 @@ def _emg_activation_silva(emg_cleaned, size=20, threshold_size=22, threshold="de
 # Internals
 # =============================================================================
 def _emg_activation_activations(activity, duration_min=0.05):
+    # Count pauses shorter than duration_min as activity
+    activity = np.array(activity, dtype=int)
+    # events_find() warns if there are no events
+    if (activity == 0).any():
+        pauses = events_find(activity == 0, threshold=0.5, threshold_keep="above")
+        for onset, duration in zip(pauses["onset"], pauses["duration"]):
+            if duration < duration_min and 0 < onset < len(activity) - duration:
+                activity[onset : onset + duration] = 1
+
     activations = events_find(activity, threshold=0.5, threshold_keep="above", duration_min=duration_min)
     activations["offset"] = activations["onset"] + activations["duration"]
 

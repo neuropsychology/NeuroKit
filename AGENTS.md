@@ -78,7 +78,8 @@ Run pre-commit and the tests for the changed module before handing back. Report 
   `*_plot`. Output names are `<SIGNAL>_<Feature>`.
 - Readable code over clever code. Follow the existing docstring style (bold summary line,
   `.. ipython:: python` examples, References as a bullet list). Errors start with
-  `"NeuroKit error: <function>(): "`. Import optional dependencies inside the function.
+  `"NeuroKit error: <function>(): "`. Import optional dependencies inside the function, within
+  `with _optional_import():` (from `..misc`).
 
 ## Tests
 

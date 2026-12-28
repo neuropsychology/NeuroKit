@@ -39,6 +39,43 @@ def test_emg_activation():
         assert i < j
 
 
+@pytest.mark.parametrize("sampling_rate, duration_min, samples", [(500, 0.05, 25), (100, 0.29, 29)])
+def test_emg_activation_duration_min(sampling_rate, duration_min, samples):
+    amplitude = np.zeros(1000)
+    # One sample too short
+    amplitude[200 : 200 + samples - 1] = 1
+    # Just long enough
+    amplitude[500 : 500 + samples] = 1
+    _, info = nk.emg_activation(
+        emg_amplitude=amplitude,
+        sampling_rate=sampling_rate,
+        method="threshold",
+        threshold=0.5,
+        duration_min=duration_min,
+    )
+    assert list(info["EMG_Onsets"]) == [500]
+
+
+def test_emg_activation_short_pause():
+    amplitude = np.zeros(1000)
+    amplitude[200:400] = 1
+    # 10 ms pause, shorter than the default duration_min (50 ms)
+    amplitude[410:600] = 1
+    activity, info = nk.emg_activation(emg_amplitude=amplitude, sampling_rate=1000, method="threshold", threshold=0.5)
+    assert list(info["EMG_Onsets"]) == [200]
+    assert list(info["EMG_Offsets"]) == [600]
+    assert activity["EMG_Activity"].sum() == 400
+
+
+@pytest.mark.parametrize("burst_number", [1, 3])
+def test_emg_activation_pelt_labels_bursts(burst_number):
+    emg = nk.emg_simulate(duration=10, sampling_rate=500, burst_number=burst_number, random_state=0)
+    cleaned = nk.emg_clean(emg, sampling_rate=500)
+    signals, _ = nk.emg_activation(emg_cleaned=cleaned, sampling_rate=500, method="pelt")
+    active = signals["EMG_Activity"].to_numpy() == 1
+    assert cleaned[active].std() > cleaned[~active].std()
+
+
 def test_emg_clean():
     sampling_rate = 1000
 
@@ -219,3 +256,11 @@ def test_emg_process_below_amplitude_highcut_nyquist():
 
     assert len(signals) == len(emg)
     assert np.isfinite(signals["EMG_Amplitude"]).all()
+
+
+def test_emg_intervalrelated_missing_amplitude():
+    data = pd.DataFrame({"EMG_Onsets": [0, 1, 0, 0], "EMG_Activity": [0, 1, 1, 0], "Label": ["1"] * 4})
+    with pytest.raises(ValueError, match="EMG_Amplitude"):
+        nk.emg_intervalrelated(data)
+    with pytest.raises(ValueError, match="EMG_Amplitude"):
+        nk.emg_intervalrelated({"1": data})

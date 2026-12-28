@@ -1,5 +1,7 @@
 import numpy as np
 
+from ..misc import _optional_import
+
 
 def mne_crop(raw, tmin=0.0, tmax=None, include_tmax=True, smin=None, smax=None):
     """**Crop mne.Raw objects**
@@ -14,9 +16,6 @@ def mne_crop(raw, tmin=0.0, tmax=None, include_tmax=True, smin=None, smax=None):
     -----------
     raw : mne.io.Raw
         Raw EEG data.
-    path : str
-        Defaults to ``None``, assuming that the MNE data folder already exists. If not,
-        specify the directory to download the folder.
     tmin : float
         See :func:`mne.Raw.crop()`.
     tmax : float
@@ -25,7 +24,7 @@ def mne_crop(raw, tmin=0.0, tmax=None, include_tmax=True, smin=None, smax=None):
         See :func:`mne.Raw.crop()`.
     smin : int
         Cropping start in samples.
-    samx : int
+    smax : int
         Cropping end in samples.
 
     Returns
@@ -45,13 +44,8 @@ def mne_crop(raw, tmin=0.0, tmax=None, include_tmax=True, smin=None, smax=None):
 
     """
     # Try loading mne
-    try:
+    with _optional_import():
         import mne
-    except ImportError as e:
-        raise ImportError(
-            "NeuroKit error: eeg_channel_add(): the 'mne' module is required for this function to run. ",
-            "Please install it first (`pip install mne`).",
-        ) from e
 
     # Convert time to samples
     if smin is None or smax is None:

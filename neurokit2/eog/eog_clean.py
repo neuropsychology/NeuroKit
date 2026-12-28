@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import scipy.ndimage
 
-from ..misc import NeuroKitWarning, as_vector
+from ..misc import NeuroKitWarning, _optional_import, as_vector
 from ..signal import signal_filter
 
 
@@ -99,8 +99,7 @@ def eog_clean(eog_signal, sampling_rate=1000, method="neurokit"):
         clean = _eog_clean_kong1998(eog_signal, sampling_rate=sampling_rate)
     else:
         raise ValueError(
-            "NeuroKit error: eog_clean(): 'method' should be one of 'agarwal2019', 'brainstorm',",
-            "'mne', 'kong1998', 'blinker'.",
+            "NeuroKit error: eog_clean(): 'method' should be one of 'agarwal2019', 'brainstorm', 'mne', 'kong1998', 'blinker'."
         )
 
     return clean
@@ -182,13 +181,8 @@ def _eog_clean_mne(eog_signal, sampling_rate=1000):
 
     """
     # Make sure MNE is installed
-    try:
+    with _optional_import():
         import mne
-    except ImportError:
-        raise ImportError(
-            "NeuroKit error: signal_filter(): the 'mne' module is required for this method to run.",
-            " Please install it first (`pip install mne`).",
-        )
 
     # Filter
     clean = mne.filter.filter_data(

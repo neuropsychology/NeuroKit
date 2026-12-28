@@ -1,6 +1,6 @@
 import numpy as np
 
-from ..misc import progress_bar
+from ..misc import _optional_import, progress_bar
 
 
 def video_face(video, verbose=True):
@@ -51,13 +51,8 @@ def video_face(video, verbose=True):
 # ==============================================================================
 def _video_face_crop(frame, face):
     # Try loading cv2
-    try:
+    with _optional_import():
         import cv2
-    except ImportError:
-        raise ImportError(
-            "The 'cv2' module is required for this function to run. ",
-            "Please install it first (`pip install opencv-python`).",
-        )
 
     facebox = face.as_vector().reshape(-1, 2).astype(int)
 
@@ -71,15 +66,10 @@ def _video_face_crop(frame, face):
 
 def _video_face_landmarks(frame):
     # Try loading menpo
-    try:
+    with _optional_import():
         import menpo.io
         import menpo.landmark
         import menpodetect
-    except ImportError:
-        raise ImportError(
-            "The 'menpo' and 'menpodetect' modules are required for this function to run. ",
-            "Please install them first (`pip install menpo` and `pip install menpodetect`).",
-        )
 
     img = menpo.image.Image(frame, copy=True)
 
