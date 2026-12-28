@@ -21,6 +21,7 @@ Changes in Results
 * ``signal_psd(method="lomb", normalize=False)`` now returns a power density, like ``"welch"``. Absolute
   ``hrv_frequency(psd_method="lomb", normalize=False)`` powers no longer depend on ``interpolation_rate``.
 * ``signal_psd(method="burg", normalize=False)`` no longer returns twice the power density.
+* ``signal_psd(method="burg")`` no longer doubles the power density at the Nyquist frequency.
 * ``signal_psd(method="fft")`` now uses ``scipy.signal.periodogram()``, returning a power density.
 * ``signal_psd(sampling_rate=None)`` now uses the correct default ``min_frequency``.
 * ``signal_psd()`` no longer drops its lowest frequency for some signal lengths due to rounding.
@@ -874,6 +875,12 @@ Fixes
 * ``complexity_coarsegraining()`` accepts lists (a list was returned unchanged at ``scale=1``) and
   numpy integers as ``scale``; its docstring describes the time-shift series, and its benchmarking
   example uses ``method="rolling"`` (it passed a ``rolling=True`` argument that does not exist).
+* ``signal_psd(method="burg")`` is about 9 times faster for 2,000 samples and 50 times faster for
+  20,000 samples, and avoids a ``ZeroDivisionError`` in corrected AIC/KIC/FPE order selection on
+  short series.
+* ``signal_psd(normalize=True)`` no longer returns ``NaN`` for constant signals, and an unknown
+  ``method`` raises a ``ValueError``.
+* ``signal_power(continuous=True)`` is about 4 times faster for 60,000 samples.
 * ``entropy_shannon()``, ``entropy_renyi()``, ``entropy_tsallis()`` and
   ``entropy_cumulativeresidual()`` accept numpy integers as ``symbolize`` (e.g., ``np.int64(3)``
   for 3 bins), which raised an ``UnboundLocalError``. The docstring of ``entropy_shannon()`` names
