@@ -786,6 +786,11 @@ Fixes
 * ``entropy_kolmogorov()``, ``entropy_distribution()``, ``complexity_tolerance(method="bin")`` and
   ``complexity_delay(method="kim1999")`` use much less memory on long signals.
 * ``complexity_delay(method="kim1999")`` is about 30% faster.
+* ``eog_process(method="neurokit")`` and ``eog_findpeaks()`` no longer plot by default, fail on
+  peak-detector kwargs, crash on ``<= 3`` blinks or float ``sampling_rate``, or duplicate/drop
+  blinks in ``method="blinker"``. ``eog_features()`` now computes scale-invariant ``Blink_pAVR`` and
+  ``Blink_nAVR`` ratios per Kleifges et al. (2017), ``eog_clean()`` fills leading ``NaN`` values
+  cleanly under pandas 3, and ``eog_plot()`` works when ``info=None`` or zero blinks are detected.
 * ``fractal_correlation()``'s docstring now cites Grassberger & Procaccia (1983) and Theiler
   (1986), and notes that the default radii can reach beyond the scaling region of an attractor.
 * ``fractal_dfa()`` is 5 to 15 times faster for the same scales (e.g., 0.2 s instead of 2.7 s for
