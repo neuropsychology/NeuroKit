@@ -1100,6 +1100,7 @@ Fixes
 * ``fit_loess()`` (and ``signal_smooth()`` / ``signal_detrend()`` with ``method="loess"``) no longer
   runs out of memory on long signals, and is much faster. Results may differ by rounding.
 * ``signal_phase()`` (and ``ecg_phase()`` / ``rsp_phase()``) is much faster on binary signals.
+* ``events_find()`` is much faster on long signals.
 
 
 0.3.0

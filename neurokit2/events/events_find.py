@@ -1,4 +1,3 @@
-import itertools
 from warnings import warn
 
 import numpy as np
@@ -256,27 +255,19 @@ def _events_find(event_channel, threshold="auto", threshold_keep="above"):
     if threshold_keep != "above":
         binary = np.abs(binary - 1)  # Reverse if events are below
 
-    # Initialize data
-    events = {"onset": [], "duration": []}
+    # Runs of identical consecutive values
+    binary = np.asarray(binary)
+    run_starts = np.flatnonzero(np.r_[True, binary[1:] != binary[:-1]])
+    run_lengths = np.diff(np.r_[run_starts, len(binary)])
+
+    # Events are the runs of ones
+    is_event = binary[run_starts] == 1
+    events = {"onset": run_starts[is_event], "duration": run_lengths[is_event]}
 
     if events_channel is not None:
         events["events_channel"] = events_channel
-        events["condition"] = []
+        events["condition"] = [int(events_channel[i]) for i in events["onset"]]
 
-    index = 0
-    for event, group in itertools.groupby(binary):
-        duration = len(list(group))
-        if event == 1:
-            events["onset"].append(index)
-            events["duration"].append(duration)
-
-            if events_channel is not None:
-                events["condition"].append(int(events["events_channel"][index]))
-        index += duration
-
-    # Convert to array
-    events["onset"] = np.array(events["onset"])
-    events["duration"] = np.array(events["duration"])
     return events
 
 
