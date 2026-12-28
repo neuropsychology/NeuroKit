@@ -1096,6 +1096,7 @@ Fixes
   as it does for a dict of epochs, instead of returning an empty DataFrame.
 * ``emg_intervalrelated()`` raises its ``ValueError`` when ``EMG_Amplitude`` or ``EMG_Activity`` is
   missing; the column check never triggered, so a bare ``KeyError`` was raised instead.
+* ``ppg_findpeaks(method="bishop")`` no longer runs out of memory on long signals, and is much faster.
 
 
 0.3.0

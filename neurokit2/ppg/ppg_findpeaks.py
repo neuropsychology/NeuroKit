@@ -202,37 +202,8 @@ def _ppg_findpeaks_bishop(
     # - detrend: this removes the best-fit straight line
     x = scipy.signal.detrend(signal, type="linear")
 
-    # - initialise LMS matrices
-    m_max = np.full((L, N), False)
-    m_min = np.full((L, N), False)
-
-    # - populate LMS matrices
-    for k in range(1, L):  # scalogram scales
-        for i in range(k + 2, N - k + 1):
-            if x[i - 1] > x[i - k - 1] and x[i - 1] > x[i + k - 1]:
-                m_max[k - 1, i - 1] = True
-            if x[i - 1] < x[i - k - 1] and x[i - 1] < x[i + k - 1]:
-                m_min[k - 1, i - 1] = True
-
-    # Step 2: find the scale with the most local maxima (or local minima)
-    # - row-wise summation (i.e. sum each row)
-    gamma_max = np.sum(m_max, axis=1)
-    # the "axis=1" option makes it row-wise
-    gamma_min = np.sum(m_min, axis=1)
-    # - find scale with the most local maxima (or local minima)
-    lambda_max = np.argmax(gamma_max)
-    lambda_min = np.argmax(gamma_min)
-
-    # Step 3: Use lambda to remove all elements of m for which k>lambda
-    m_max = m_max[: (lambda_max + 1), :]
-    m_min = m_min[: (lambda_min + 1), :]
-
-    # Step 4: Find peaks (and onsets)
-    # - column-wise summation
-    m_max_sum = np.sum(m_max == False, axis=0)
-    m_min_sum = np.sum(m_min == False, axis=0)
-    peaks = np.where(m_max_sum == 0)[0].astype(int)
-    onsets = np.where(m_min_sum == 0)[0].astype(int)
+    peaks = _ppg_findpeaks_bishop_extrema(x, L, np.greater)
+    onsets = _ppg_findpeaks_bishop_extrema(x, L, np.less)
 
     if show:
         _, ax0 = plt.subplots(nrows=1, ncols=1, sharex=True)
@@ -242,6 +213,27 @@ def _ppg_findpeaks_bishop(
         ax0.set_title("PPG Peaks (Method by Bishop et al., 2018)")
 
     return peaks, onsets
+
+
+def _ppg_findpeaks_bishop_extrema(x, L, compare):
+    N = len(x)
+    extrema = np.zeros(N, dtype=bool)
+    extremum_at_all_scales = np.ones(N, dtype=bool)
+    most_extrema = -1
+
+    for k in range(1, L):  # scalogram scales
+        # Step 1: row k of the local maxima (or minima) scalogram
+        centre = x[k + 1 : N - k]
+        row = np.zeros(N, dtype=bool)
+        row[k + 1 : N - k] = compare(centre, x[1 : N - 2 * k]) & compare(centre, x[2 * k + 1 :])
+
+        # Steps 2-4: keep the points that are extrema at every scale up to the scale with the most extrema
+        extremum_at_all_scales &= row
+        if row.sum() > most_extrema:
+            most_extrema = row.sum()
+            extrema = extremum_at_all_scales.copy()
+
+    return np.flatnonzero(extrema)
 
 
 def _ppg_findpeaks_charlton(
