@@ -1097,6 +1097,8 @@ Fixes
 * ``emg_intervalrelated()`` raises its ``ValueError`` when ``EMG_Amplitude`` or ``EMG_Activity`` is
   missing; the column check never triggered, so a bare ``KeyError`` was raised instead.
 * ``ppg_findpeaks(method="bishop")`` no longer runs out of memory on long signals, and is much faster.
+* ``fit_loess()`` (and ``signal_smooth()`` / ``signal_detrend()`` with ``method="loess"``) no longer
+  runs out of memory on long signals, and is much faster. Results may differ by rounding.
 
 
 0.3.0

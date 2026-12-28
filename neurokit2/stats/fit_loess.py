@@ -87,11 +87,12 @@ def fit_loess(y, X=None, alpha=0.75, order=2):
         u = distance[ind[:span]] / delx0
         w = (1 - u**3) ** 3
 
-        W = np.diag(w)
         A = np.vander(Nx, N=1 + order)
 
-        V = np.matmul(np.matmul(A.T, W), A)
-        Y = np.matmul(np.matmul(A.T, W), Ny)
+        # Same as A.T @ np.diag(w) @ A (and @ Ny), but scaling the rows of A by w avoids building
+        # a dense (span, span) weight matrix, which ran out of memory on long signals
+        V = A.T @ (w[:, None] * A)
+        Y = A.T @ (w * Ny)
         Q, R = scipy.linalg.qr(V)
         p = scipy.linalg.solve_triangular(R, np.matmul(Q.T, Y))
 
