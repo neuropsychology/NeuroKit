@@ -1,5 +1,3 @@
-import itertools
-
 import numpy as np
 import scipy.signal
 
@@ -78,8 +76,22 @@ def signal_phase(signal, method="radians"):
 # Method
 # =============================================================================
 def _signal_phase_binary(signal):
-    phase = itertools.chain.from_iterable(np.linspace(0, 1, sum([1 for i in v])) for _, v in itertools.groupby(signal))
-    phase = np.array(list(phase))
+    signal = np.asarray(signal)
+    n = len(signal)
+
+    # Runs of identical consecutive values
+    new_run = np.r_[True, signal[1:] != signal[:-1]]
+    run_id = np.cumsum(new_run) - 1
+    run_starts = np.flatnonzero(new_run)
+    run_lengths = np.diff(np.r_[run_starts, n])
+
+    # Position of each sample within its run
+    position = np.arange(n) - run_starts[run_id]
+    length = run_lengths[run_id]
+
+    # Same as np.linspace(0, 1, length) for each run
+    phase = position * (1 / np.maximum(length - 1, 1))
+    phase[(position == length - 1) & (length > 1)] = 1.0
 
     # Convert to radiant
     phase = np.deg2rad(phase * 360)
