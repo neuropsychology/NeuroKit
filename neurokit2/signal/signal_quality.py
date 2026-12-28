@@ -3,6 +3,8 @@ from scipy.stats import entropy as scipy_entropy
 
 from ..epochs import epochs_to_df
 from ..signal import signal_cyclesegment, signal_interpolate
+from .signal_cyclesegment import _segment_window
+from .signal_formatpeaks import _signal_formatpeaks_sanitize
 
 
 def signal_quality(
@@ -255,23 +257,48 @@ def signal_quality(
 # Calculate template morphology
 # =============================================================================
 def _calc_template_morph(signal, cycle_inds, signal_type, sampling_rate=1000):
-    # Segment to get individual cycle morphologies
-    cycles, average_cycle_rate = signal_cyclesegment(signal, cycle_inds, sampling_rate=sampling_rate)
+    signal_arr = np.asarray(signal)
+    if signal_arr.ndim == 1 and np.issubdtype(signal_arr.dtype, np.floating):
+        n_samples = len(signal_arr)
+        if n_samples < sampling_rate * 4:
+            raise ValueError("The data length is too small to be segmented.")
 
-    # convert these to dataframe
+        cycle_indices = _signal_formatpeaks_sanitize(cycle_inds)
+        epochs_start, epochs_end, _ = _segment_window(
+            cycle_indices=cycle_indices,
+            sampling_rate=sampling_rate,
+            desired_length=n_samples,
+            ratio_pre=0.5,
+        )
+
+        length_buffer = int((epochs_end - epochs_start) * sampling_rate)
+        onsets = np.asarray(cycle_indices)
+        starts = (onsets + length_buffer + epochs_start * sampling_rate).astype(int) - length_buffer
+        ends = (onsets + length_buffer + epochs_end * sampling_rate).astype(int) - length_buffer
+        lengths = ends - starts
+
+        if len(lengths) > 0 and np.all(lengths == lengths[0]) and 0 < lengths[0] <= n_samples:
+            win_len = int(lengths[0])
+            in_bounds = (starts >= 0) & (ends <= n_samples)
+            ind_morph = np.lib.stride_tricks.sliding_window_view(signal_arr, win_len)[starts[in_bounds]]
+            no_nan = ~np.isnan(ind_morph).any(axis=1)
+            ind_morph = ind_morph[no_nan]
+            valid_cycle_inds = np.asarray(cycle_inds)[in_bounds][no_nan]
+            templ_pw = ind_morph.mean(axis=0)
+            return templ_pw, ind_morph, valid_cycle_inds
+
+    # Fallback for non-float / non-uniform window edge cases
+    cycles, _ = signal_cyclesegment(signal, cycle_inds, sampling_rate=sampling_rate)
     ind_morph = epochs_to_df(cycles).pivot(index="Label", columns="Time", values="Signal")
     ind_morph.index = ind_morph.index.astype(int)
     ind_morph = ind_morph.sort_index()
 
-    # Filter Nans
     valid_cycles_mask = ~ind_morph.isnull().any(axis=1)
     ind_morph = ind_morph[valid_cycles_mask]
     cycle_inds = np.array(cycle_inds)[valid_cycles_mask.values]
+    templ_pw = ind_morph.mean().to_numpy()
 
-    # Find template pulse wave as the average pulse wave shape
-    templ_pw = ind_morph.mean()
-
-    return templ_pw, ind_morph, cycle_inds
+    return templ_pw, ind_morph.to_numpy(), cycle_inds
 
 
 # =============================================================================
@@ -287,10 +314,15 @@ def _quality_templatematch(signal, cycle_inds=None, signal_type="ppg", sampling_
     )
 
     # Find correlation coefficients (CCs) between individual cycle morphologies and the template
-    cc = np.zeros(len(cycle_inds) - 1)
-    for cycle_no in range(0, len(cycle_inds) - 1):
-        temp = np.corrcoef(ind_morph.iloc[cycle_no], templ_morph)
-        cc[cycle_no] = temp[0, 1]
+    n_cc = len(cycle_inds) - 1
+    if n_cc > 0:
+        x = ind_morph[:n_cc] - ind_morph[:n_cc].mean(axis=1, keepdims=True)
+        t = templ_morph - templ_morph.mean()
+        denom = np.sqrt(np.sum(x * x, axis=1) * np.dot(t, t))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            cc = np.clip((x @ t) / denom, -1.0, 1.0)
+    else:
+        cc = np.zeros(n_cc)
 
     # Interpolate cycle-by-cycle CCs
     quality = signal_interpolate(cycle_inds[0:-1], cc, x_new=np.arange(len(signal)), method="previous")
@@ -346,7 +378,7 @@ def _quality_dissimilarity(signal, cycle_inds=None, signal_type="ppg", sampling_
     # Find individual dissimilarity measures
     dis = np.zeros(len(cycle_inds) - 1)
     for cycle_no in range(0, len(cycle_inds) - 1):
-        dis[cycle_no] = _calc_dis(ind_morph.iloc[cycle_no], templ_morph)
+        dis[cycle_no] = _calc_dis(ind_morph[cycle_no], templ_morph)
 
     # Interpolate cycle-by-cycle dis's
     quality = signal_interpolate(cycle_inds[0:-1], dis, x_new=np.arange(len(signal)), method="previous")
