@@ -825,6 +825,48 @@ def test_signal_quality():
     assert np.allclose(quality, np.zeros_like(quality))
 
 
+def test_signal_quality_edge_cases():
+    sampling_rate = 100
+    signal = nk.signal_simulate(duration=10, frequency=1, sampling_rate=sampling_rate)
+    peaks = nk.signal_findpeaks(signal)["Peaks"]
+
+    # Signal shorter than 4 seconds raises ValueError during cycle segmentation
+    short_signal = signal[: sampling_rate * 2]
+    short_peaks = peaks[peaks < len(short_signal)]
+    with pytest.raises(ValueError, match="The data length is too small to be segmented."):
+        nk.signal_quality(
+            short_signal,
+            cycle_inds=short_peaks,
+            signal_type="ppg",
+            method="templatematch",
+            sampling_rate=sampling_rate,
+        )
+
+    # Non-float (integer) signal exercises the signal_cyclesegment fallback path
+    signal_int = np.round(signal * 1000).astype(int)
+    quality_int = nk.signal_quality(
+        signal_int,
+        cycle_inds=peaks,
+        signal_type="ppg",
+        method="templatematch",
+        sampling_rate=sampling_rate,
+    )
+    assert len(quality_int) == len(signal_int)
+    assert np.all(np.isfinite(quality_int))
+
+    # Single valid cycle after NaN filtering exercises the n_cc <= 0 guard
+    signal_nan = signal.copy()
+    signal_nan[peaks[0] : peaks[-2]] = np.nan
+    with pytest.raises(IndexError):
+        nk.signal_quality(
+            signal_nan,
+            cycle_inds=peaks,
+            signal_type="ppg",
+            method="templatematch",
+            sampling_rate=sampling_rate,
+        )
+
+
 def test_signal_formatpeaks_drops_every_nan_index():
     # Each nan index must be dropped with its own value, not only the first one
     info = {
