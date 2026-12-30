@@ -433,7 +433,7 @@ def test_hrv_nonlinear_fragmentation():
     _hrv_nonlinear_fragmentation(edge_rri, out=test_out)
     assert test_out == {
         "IALS": 0.8333333333333334,
-        "PAS": 1.0,
+        "PAS": 5 / 7,  # The first RR difference is not part of the alternation
         "PIP": 0.5714285714285714,
         "PSS": 1.0,
     }
@@ -506,6 +506,24 @@ def test_hrv_fragmentation_pss_interval_weighting(steps, expected):
     rri = np.r_[800, 800 + np.cumsum(np.tile(steps, 30))]
     result = _hrv_nonlinear_fragmentation(rri, out={})
     assert result["PSS"] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "steps, expected",
+    [
+        ([8, -8] * 20, 40 / 41),  # Alternates at every beat
+        ([8, -8] * 20 + [8, 8, -8, -8] * 2, 41 / 49),  # One long alternation, then none
+        ([8, -8, 8, -8, -8], 4 / 6),  # Four differences ("ABAB") are enough
+        ([8, -8, 8, 8], 0),  # Three are not
+        ([8, 0, -8, 0] * 10, 0),  # A null difference is not a change of sign
+    ],
+)
+def test_hrv_fragmentation_pas_interval_weighting(steps, expected):
+    from neurokit2.hrv.hrv_nonlinear import _hrv_nonlinear_fragmentation
+
+    rri = np.r_[800, 800 + np.cumsum(steps)]
+    result = _hrv_nonlinear_fragmentation(rri, out={})
+    assert result["PAS"] == pytest.approx(expected)
 
 
 def test_hrv_nonlinear_pss_interval_weighting():
