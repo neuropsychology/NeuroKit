@@ -40,6 +40,10 @@ Changes in Results
 * ``hrv_time()`` now fits TINN across all left and right triangle endpoints and
   includes the histogram tails in the fitting error. Isolated intervals no longer
   force the fitted triangle to start at the shortest interval.
+* ``hrv_nonlinear()``: ``HRV_PAS`` is now the number of RR differences in alternation segments divided
+  by the number of RR intervals (Costa et al., 2017; Lensen et al., 2020). It was the number of
+  long alternations divided by the number of all alternations, ignoring their lengths. Segments of
+  four differences now count, and null differences now interrupt an alternation.
 * ``fractal_correlation()`` with the default ``radius``, and therefore ``HRV_CD``, can differ.
 * ``expspace()`` returns different values when ``start`` is above 0.
 * ``entropy_approximate()`` (and ``entropy_fuzzy(approximate=True)``, ``entropy_range(approximate=True)``,

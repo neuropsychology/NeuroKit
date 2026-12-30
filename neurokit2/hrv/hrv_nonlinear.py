@@ -93,7 +93,8 @@ def hrv_nonlinear(peaks, sampling_rate=1000, show=False, **kwargs):
     * **IALS**: Inverse of the average length of the acceleration/deceleration segments.
     * **PSS**: Fraction of successive RR differences in short acceleration/deceleration segments
       (fewer than three differences).
-    * **PAS**: Percentage of NN intervals in alternation segments.
+    * **PAS**: Fraction of successive RR differences in alternation segments (at least four differences
+      in a row that change sign at every beat), relative to the number of RR intervals.
 
     Indices of **Complexity** and **Fractal Physiology** include:
 
@@ -198,7 +199,7 @@ def hrv_nonlinear(peaks, sampling_rate=1000, show=False, **kwargs):
             HRV_PIP|Percentage of inflection points of the RR intervals series.
             HRV_IALS|Inverse of the average length of the acceleration/deceleration segments.
             HRV_PSS|Fraction of RR differences in short acceleration/deceleration segments.
-            HRV_PAS|Percentage of NN intervals in alternation segments.
+            HRV_PAS|Fraction of RR differences in alternation segments.
 
 
     See Also
@@ -246,6 +247,9 @@ def hrv_nonlinear(peaks, sampling_rate=1000, show=False, **kwargs):
       Using Lorenz plot and Cardiac Sympathetic Index of heart rate variability for detecting
       seizures for patients with epilepsy. In 2014 36th Annual International Conference of the IEE
       Engineering in Medicine and Biology Society (pp. 4563-4566). IEEE.
+    * Lensen, I. S., Monfredi, O. J., Andris, R. T., Lake, D. E., & Moorman, J. R. (2020). Heart
+      rate fragmentation gives novel insights into non-autonomic mechanisms governing beat-to-beat
+      control of the heart's rhythm. JRSM Cardiovascular Disease, 9, 2048004020948732.
     * Piskorski, J., & Guzik, P. (2011). Asymmetric properties of long-term and total heart rate
       variability. Medical & biological engineering & computing, 49(11), 1289-1297.
     * Stein, P. K. (2002). Assessing heart rate variability from real-world Holter reports. Cardiac
@@ -490,9 +494,11 @@ def _hrv_nonlinear_fragmentation(rri, rri_time=None, rri_missing=False, out={}):
     # that PAS quantifies the amount of a particular sub-type of fragmentation (alternation). A time
     # series may be highly fragmented and have a small amount of alternation. However, all time series
     # with large amount of alternation are highly fragmented.
-    alternations = find_consecutive(zerocrossings)
-    lengths = [len(i) for i in alternations]
-    out["PAS"] = np.sum(np.asarray(lengths) >= 4) / len(lengths)
+    alternations = find_consecutive(np.where(diff_rri[:-1] * diff_rri[1:] < 0)[0])
+    # A run of k sign changes spans k + 1 RR differences (e.g., "ABAB": 3 changes, 4 differences)
+    lengths = np.asarray([len(i) + 1 for i in alternations])
+    # Number of RR differences in these segments divided by the number of RR intervals (Lensen, 2020)
+    out["PAS"] = np.sum(lengths[lengths >= 4]) / N
 
     return out
 
