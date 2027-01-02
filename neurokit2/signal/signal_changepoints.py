@@ -71,6 +71,10 @@ def _signal_changepoints_pelt(signal, change="meanvar", penalty=None):
         return np.array([], dtype=int)
     if penalty is None:
         penalty = {"mean": 1, "var": 2}.get(change.lower(), 3) * np.log(length)
+    # Var(X) = Var(X - c). Center before forming E[X²] - E[X]² from
+    # prefix sums so a large baseline does not swamp within-segment variation.
+    if change.lower() != "var":
+        signal = signal - np.mean(signal)
     if change.lower() == "var":
         cost = _signal_changepoints_cost_var(signal)
     elif change.lower() == "mean":
