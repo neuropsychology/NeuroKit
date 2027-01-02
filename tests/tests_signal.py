@@ -367,6 +367,14 @@ def test_signal_changepoints_no_change(signal):
     assert len(nk.signal_changepoints(signal)) == 0
 
 
+@pytest.mark.parametrize("change", ["mean", "meanvar"])
+def test_signal_changepoints_offset(change):
+    signal = nk.signal_simulate(duration=1, sampling_rate=100, frequency=4, noise=0.05, random_state=123)
+    signal[50:] += 5
+    expected = nk.signal_changepoints(signal, change=change)
+    np.testing.assert_array_equal(nk.signal_changepoints(signal + 1e8, change=change), expected)
+
+
 def test_signal_changepoints_integer_overflow():
     signal = np.concatenate([np.zeros(100), np.full(100, 5e9), np.full(100, 1e10)]).astype(np.int64)
     np.testing.assert_array_equal(nk.signal_changepoints(signal, change="mean"), [100, 200])

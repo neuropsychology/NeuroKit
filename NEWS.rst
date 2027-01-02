@@ -14,6 +14,8 @@ Compatibility
 Changes in Results
 ++++++++++++++++++
 
+* ``signal_changepoints()`` now centers signals for mean and joint mean/variance changes to
+  avoid spurious shifts in detected boundaries when the signal has a large baseline.
 * ``emg_activation()`` now treats ``duration_min`` as seconds, as documented, instead of samples. The
   default (50 ms) is unchanged.
 * ``emg_activation()`` no longer drops activity after a pause shorter than ``duration_min``. The
